@@ -1,0 +1,14 @@
+{
+  "name":"naiwapixel-hall04-nightwatch","version":"0.3.0","private":true,"type":"module",
+  "license":"GPL-3.0-only",
+  "homepage":"https://naiwapixel.github.io/hall04-nightwatch/",
+  "repository":"github:NaiwaPixel/hall04-nightwatch",
+  "scripts":{
+    "build":"node build.cjs",
+    "pages":"node build.cjs --pages",
+    "test":"node --test tests/rules.test.js",
+    "check:browser":"node tests/browser.cjs && node tests/rooms.cjs && node tests/gaze.cjs && node tests/layout.cjs"
+  },
+  "dependencies":{"three":"0.170.0"},
+  "devDependencies":{"rolldown":"1.3.2","playwright-core":"1.59.1"}
+}

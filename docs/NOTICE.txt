@@ -1,0 +1,12 @@
+四号馆 · 闭馆之后 | Hall 04 · After Hours
+Copyright (C) 2026 NaiwaPixel
+
+本项目的原创代码、角色模型、场景美术、音效和其他原创资源均采用 GNU 通用公共许可证第 3 版（GPL-3.0-only）。作品按原样提供，不作担保。完整条款见随附的 LICENSE 文件。
+
+NaiwaPixel releases the original code, character model, artwork, sound design and other original game assets in this project under the GNU General Public License, version 3 only. This program is distributed without any warranty. See LICENSE for the full terms.
+
+Source and releases
+https://github.com/NaiwaPixel/hall04-nightwatch
+https://github.com/NaiwaPixel/hall04-nightwatch/releases/tag/v0.3.0
+
+Third-party components retain their respective licenses. The Three.js MIT notice is embedded in the HTML and included in THREE-LICENSE.txt. For the Windows player, WebView2 notices are in Runtime/Licenses.

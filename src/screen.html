@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>四号馆 · 闭馆之后 — NaiwaPixel</title>
+<meta name="theme-color" content="#080c0b">
+<style>/*STYLES*/</style>
+</head>
+<body data-screen="boot">
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="symbols" aria-hidden="true">
+ <defs>
+  <symbol id="beam" viewBox="0 0 24 24"><path d="M9 8h6l2 4-3 3v6h-4v-6l-3-3zM12 5V1M7 6 4 3M17 6l3-3"/></symbol>
+  <symbol id="gate" viewBox="0 0 24 24"><path d="M3 21V3h18v18M6 7h12M6 11h12M6 15h12M6 19h12"/></symbol>
+  <symbol id="screenIcon" viewBox="0 0 24 24"><path d="M2 4h20v14H2zM8 21h8M12 18v3M5 7h6"/></symbol>
+  <symbol id="museum" viewBox="0 0 42 36"><path d="M1 32h40M3 28h36M4 24V10L21 2l17 8v14M4 10h34M10 24v-9h4v9m5 0v-9h4v9m5 0v-9h4v9" /></symbol>
+  <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+  <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6l-6 6"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></symbol>
+  <symbol id="go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3.2" d="M8 4v16m8-16v16"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M5 2h15v20H5q-2 0-2-2V4q0-2 2-2Zm-2 18q0-2 2-2h15M7 7h9M7 11h6"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8L20 9h-7z"/></symbol>
+  <symbol id="cut" viewBox="0 0 24 24"><path d="m3 3 18 18M4 8q-5 5 1 10m3-7q-2 3 0 5m3-3 2 2m-1 2v5M9 5q6-3 9 4m-3-6q10 4 6 13M12 9q4-1 4 3"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M1 12Q12-3 23 12 12 27 1 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  <filter id="wear" color-interpolation-filters="sRGB" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence baseFrequency=".33" numOctaves="3" seed="12" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3.5 2 0 0 -.55" result="alpha"/>
+    <feComposite in="SourceGraphic" in2="alpha" operator="in" result="text"/>
+    <feDisplacementMap in="text" in2="n" scale="1.75" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+ </defs>
+</svg>
+<main id="stage">
+ <div id="frame" aria-hidden="true">
+   <div id="world"><div id="plate"></div><div id="pool"></div></div>
+   <div id="grade"></div><div id="dust"></div><div id="shade"></div><div id="band"></div>
+   <div id="blackout"></div><div id="snow"></div><div id="flare"></div>
+ </div>
+ <div id="startup">
+   <div class="brand"><svg><use href="#museum"/></svg> NAIWA<span>PIXEL</span></div>
+   <div id="loading">正在接通四号馆</div><i></i>
+ </div>
+ <section id="titlePage" hidden>
+   <div class="brand"><svg><use href="#museum"/></svg><div>NAIWA<span>PIXEL</span><small>像素奶娃　／　数字博物馆</small></div></div>
+   <div class="titleBlock">
+     <div class="folio"><i></i> 夜间值守 <b></b> №  04</div>
+     <h1>四号馆</h1>
+     <div class="sub"><span>闭馆之后</span><i></i>AFTER HOURS</div>
+     <div id="selectNight">
+       <button id="prev" class="icon" aria-label="上一夜"><svg><use href="#back"/></svg></button>
+       <div id="choice" aria-live="polite"><em id="nightName"></em><span id="nightTag"></span><em id="checked"></em></div>
+       <button id="nextNight" class="icon" aria-label="下一夜"><svg><use href="#next"/></svg></button>
+     </div>
+     <div class="entry"><button id="start" class="primary">开始值班 <svg><use href="#go"/></svg></button>
+     <button id="guide" class="link"><svg><use href="#book"/></svg>值班守则</button></div>
+   </div>
+   <div class="footInfo"><span>含突发近景与音效</span><b></b><span id="record">交班记录　0 / 3</span></div>
+   <div class="catalogue"><div class="bars"></div>H04 &nbsp;·&nbsp; 3D　/　03</div>
+ </section>
+ <section id="live" hidden>
+
+   <div class="clock"><div id="nightId">第一夜</div><strong id="now">00:00</strong><span> / 06:00</span>
+    <div class="ticks"><div id="elapsed"></div></div>
+   </div>
+   <div id="powerPack"><div id="battery"><svg><use href="#bolt"/></svg><b id="power"></b><div id="cells"><i></i></div></div>
+    <div id="fault" hidden>07 · 漏电</div><div id="amps">负载 <span>▰</span></div></div>
+   <div id="drag"></div>
+   <div id="office">
+     <button class="turn" id="turn1" aria-label="转向西廊"><svg><use href="#back"/></svg>西</button>
+     <button class="turn" id="turn2" aria-label="转向东廊">东<svg><use href="#next"/></svg></button>
+     <div id="row"><div class="bank" id="bank1"><button id="lamp1" aria-pressed="false" title="按住照明"><svg><use href="#beam"/></svg>照明<kbd>A</kbd></button><button id="gate1" aria-pressed="false"><svg><use href="#gate"/></svg><span>西闸</span><kbd>Q</kbd></button></div><div class="bank" id="bank2"><button id="lamp2" aria-pressed="false" title="按住照明"><svg><use href="#beam"/></svg>照明<kbd>D</kbd></button><button id="gate2" aria-pressed="false"><svg><use href="#gate"/></svg><span>东闸</span><kbd>E</kbd></button></div></div>
+     <button id="resetLook">回正 <kbd>S</kbd></button>
+   </div>
+   <div id="display" hidden>
+     <div id="feed">
+       <div id="station"><i></i><span id="rec">REC</span><b></b><span id="code">CAM 01</span></div>
+       <h2 id="location">中央展厅</h2>
+     </div>
+     <div id="reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+     <div id="deck">
+      <div id="call">
+       <div id="radio">展台报时器</div>
+       <button id="bell"><svg><use href="#sound"/></svg><span>鸣钟引回</span><kbd>R</kbd></button>
+       <small id="count"></small>
+      </div>
+      <nav id="map" aria-label="切换监控">
+       <svg viewBox="0 0 460 304" preserveAspectRatio="none" class="layout" aria-hidden="true">
+        <path d="M2 2H350V132H458V242H350V267H294V302H166V267H110V112H2Z"/>
+        <path d="M110 2V34 M110 76V112 M350 132V166 M350 208V242 M166 2V24 M166 71V108 M166 151V220 M166 259V267 M294 2V24 M294 71V108 M294 151V220 M294 259V267 M166 94H294 M166 192H294"/>
+        <path class="glass" d="M194 187H266 M194 197H266"/>
+        <path class="swing" d="M110 34H72Q72 74 110 76 M350 166H389Q389 208 350 208 M166 108H205Q205 151 166 151 M294 108H255Q255 151 294 151"/>
+        <path class="gateW" d="M166 220V259"/><path class="gateE" d="M294 220V259"/>
+       </svg>
+       <button data-cam="0"><b>01</b>展厅</button><button data-cam="1"><b>02</b>西廊</button>
+       <button data-cam="2"><b>03</b>东廊</button><button data-cam="3"><b>04</b>值班室</button>
+       <button data-cam="4"><b>05</b>修复</button><button data-cam="5"><b>06</b>转运</button>
+       <button data-cam="6"><b>07</b>配电</button>
+      </nav>
+     </div>
+   </div>
+   <button id="flip"><svg><use href="#screenIcon"/></svg><span>查看监控</span><kbd>空格</kbd></button>
+ </section>
+ <div id="utilities" hidden>
+   <button id="soundToggle" aria-label="声音" title="声音 M" class="icon"><svg><use href="#sound"/></svg></button>
+   <button id="fullscreen" aria-label="全屏" title="全屏 F" class="icon"><svg><use href="#expand"/></svg></button>
+   <button id="pauseBtn" aria-label="暂停" title="暂停 Esc" class="icon" hidden><svg><use href="#pause"/></svg></button>
+ </div>
+ <section id="veil" hidden>
+   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+     <div class="folio"><i></i><span id="case"></span></div>
+     <h2 id="dialogTitle"></h2><p id="message"></p>
+     <div id="rules">
+
+       <div><svg><use href="#eye"/></svg><p><strong>雪花一闪，它可能已经换了地方</strong>空格收放监控，数字 1–7 切机位。06 转运间连接两条回廊。值班室的正面是封死的观察窗。</p></div>
+       <div><svg><use href="#gate"/></svg><p><strong>左边是西廊，右边是东廊</strong>听到呼吸就放下监控，按住 A 或 D 照门口。看到它贴近时按 Q 或 E 落闸。S 回正。</p></div>
+       <div><svg><use href="#bolt"/></svg><p><strong>关闸耗电，断电会自动开门</strong>在 01 按 R 花 3% 电量鸣钟，引回尚未到门口的奶蛙。漏电时切到 07，按 R 复位。</p></div>
+     </div>
+     <div id="score"></div>
+     <label class="option"><input type="checkbox" id="calm">减弱突发画面与音效</label>
+     <div id="decision"><button id="accept" class="primary"></button><button id="secondary" class="link"></button><button id="toMenu" class="link">回到标题</button></div>
+   </div>
+ </section>
+</main>
+<!--LICENSE-->
+<script type="application/json" id="data">/*ASSETS*/</script>
+<script>/*BUNDLE*/</script>
+</body></html>
