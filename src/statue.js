@@ -1,6 +1,12 @@
+import {finishEye,finishNaiwaIris} from './eyes.js';
+import {createNaishu,setWave} from './naishu.js';
+import {railX,onConveyor} from './annex.js';
+import {createNaidan} from './naidan.js';
 import {extension} from './plan.js';
 import {workshop,buildHall} from './architecture.js';
 import {furnish} from './desk.js';
+import {createRelief} from './relief.js';
+import {createFinale} from './finale.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {limit} from './shift.js';
@@ -17,16 +23,36 @@ function glaze(material){
     s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>', `
       vec3 r = reflect(-normalize(vViewPosition),normal);
       vec3 d=normalize(vec3(-.56,.56,.72));
-      vec2 uv=vec2(dot(r,normalize(cross(d,vec3(0.,1.,0.)))),dot(r,normalize(cross(d,cross(d,vec3(0.,1.,0.))))));
-      float tube=(1.0-smoothstep(.80,1.27,max(abs(uv.x)*5.7,abs(uv.y+uv.x*.27)*15.8)))*step(.8,dot(d,r));
+      float tube=pow(max(dot(d,r),0.),196.);
       float pin=pow(max(0.,dot(r,normalize(vec3(.67,.12,.82)))),260.);
       float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),.0,1.),4.);
       float bloom=pow(max(dot(d,r),0.),40.);
-      outgoingLight=vec3(.002,.003,.003)+vec3(1.,.84,.57)*(1.8*tube+.12*bloom)+vec3(.35,.73,.68)*(.68*pin+.11*rim);
-      diffuseColor.a=clamp(.16+.95*tube+.42*pin+.45*bloom+.19*rim,.12,.99);
+      outgoingLight=vec3(.002,.003,.003)+vec3(1.,.84,.57)*(.25*tube+.081*bloom)+vec3(.35,.73,.68)*(.32*pin+.11*rim);
+      diffuseColor.a=clamp(.085+.47*tube+.31*pin+.3*bloom+.15*rim,.072,.99);
       #include <opaque_fragment>`);
   };
   material.customProgramCacheKey=()=>'monitor-glaze';
+}
+export function finishStatue(actor){
+  const paints={};
+  actor.traverse(o=>{
+    if(!o.isMesh)return;
+    const mat=o.material;paints[mat.name]=mat;
+    o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;
+    if(mat.name==='Glossy dark lacquer'){glaze(mat);o.castShadow=false;o.renderOrder=2}
+    if(mat.name==='Olive iris')finishNaiwaIris(mat)
+    if(mat.name==='Obsidian'||mat.name==='Celadon'){o.castShadow=false;finishEye(mat,!!actor.getObjectByName('Wave_arm'))}
+    if(mat.name==='Ochre shell'||mat.name==='Aged ochre paint and cream belly'){
+      mat.roughness=.89;mat.normalScale.multiplyScalar(mat.name==='Ochre shell'?.62:1.35);
+      mat.onBeforeCompile=s=>{
+        s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>', `
+          outgoingLight-=.52*reflectedLight.directSpecular;
+          outgoingLight=1.03*pow(max(outgoingLight,vec3(.00001)),vec3(1.085,1.082,1.052));
+          #include <opaque_fragment>`);
+      };
+    }
+  });
+  return paints;
 }
 function contact(){
   const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{},
@@ -41,7 +67,7 @@ function contact(){
   floor.rotation.x=-Math.PI/2;floor.renderOrder=-1;
   return floor;
 }
-export async function makeStatue(host,encoded,contextLost){
+export async function makeStatue(host,encoded,contextLost,enamel){
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
   renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -70,22 +96,11 @@ export async function makeStatue(host,encoded,contextLost){
     clips[clip.name]=mixer.clipAction(clip);
   }
   let current,prior,fade=0;
-  actor.traverse(o=>{
-    if(!o.isMesh)return;
-    const mat=o.material;
-    o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;
-    if(mat.name==='Glossy dark lacquer'){glaze(mat);o.castShadow=false;o.renderOrder=2}
-    if(mat.name==='Olive iris'){mat.roughness=.9;mat.metalness=.16}
-    if(mat.name==='Aged ochre paint and cream belly'){
-      mat.roughness=.89;mat.normalScale.multiplyScalar(1.35);
-      mat.onBeforeCompile=s=>{
-        s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>', `
-          outgoingLight-=.52*reflectedLight.directSpecular;
-          outgoingLight=1.03*pow(max(outgoingLight,vec3(.00001)),vec3(1.085,1.082,1.052));
-          #include <opaque_fragment>`);
-      };
-    }
-  });
+  const paints=finishStatue(actor);
+  const egg=createNaidan(paints['Aged ochre paint and cream belly']);
+  const glaze=await new T.TextureLoader().loadAsync(enamel);
+  glaze.colorSpace=T.SRGBColorSpace;glaze.flipY=false;
+  const mouse=createNaishu(new T.MeshStandardMaterial({map:glaze,roughness:.82}));
   function pose(name,t,dt=1){
     const act=clips[name];
     if(current!==act){
@@ -113,12 +128,12 @@ export async function makeStatue(host,encoded,contextLost){
   Object.assign(key.shadow.camera,{left:-.75,right:.75,bottom:-.75,top:.75,near:.12,far:4.1});
   key.shadow.camera.updateProjectionMatrix();
 
-  let cw=0,ch=0,small=false,aspect=16/9,quality=1,worldW=0,worldH=0,prevDraw='',low=0;
+  let cw=0,ch=0,small=false,aspect=16/9,quality=1,worldW=0,worldH=0,prevDraw='';
   function resize(){
     const w=host.clientWidth,h=host.clientHeight;
     if(!w||!h)return;
     worldW=w;worldH=h;aspect=w/h;small=matchMedia('(max-aspect-ratio:1/1),(max-width:740px) and (min-height:581px)').matches;
-    const s=Math.min(devicePixelRatio||1,1.5,Math.sqrt(2000000/(w*h)))*quality;
+    const s=Math.min(devicePixelRatio||1,1.85,Math.sqrt(2800000/(w*h)))*quality;
     cw=Math.ceil(w*s);ch=Math.ceil(h*s);renderer.setSize(cw,ch,false);prevDraw='';
   }
   function camera(x,y,field,up,center=.5,z=.065,fov=26){
@@ -139,7 +154,73 @@ export async function makeStatue(host,encoded,contextLost){
   const level=new T.Scene(),k=workshop(level),hall=buildHall(k);
   const buffer=new T.WebGLRenderTarget(480,270,{depthBuffer:true});
   const desk=furnish(k,buffer.texture);
+  const relief=createRelief(k);
+  const finale=createFinale(k,relief);
   const live=k.group(level);
+  const smallActors=[egg,mouse].map((model,i)=>{
+    const group=k.group(level);group.add(model);
+    const shadow=k.ao(group,0,.002,0,i?1.31:1.43,i?.92:1.14);
+    const irises=['Iris_L','Iris_R'].map(n=>model.getObjectByName(n));
+    const pupils=['Pupil_L','Pupil_R'].map(n=>model.getObjectByName(n));
+    return {group,model,shadow,irises,pupils};
+  });
+  const smallFill=k.light(level,0,2,-.66,0xffd889,0,3.12);
+  const forearm=mouse.getObjectByName('Wave_arm');
+  const place=(slot,x,y,z,size,angle,up,h,v)=>{
+   const {group,model,shadow}=smallActors[slot];
+   group.position.set(x,y,z);group.scale.setScalar(size);group.rotation.y=angle+h*.34;
+   model.rotation.set(up+v*.24,0,0);model.position.y=Math.abs(Math.sin(up))*.136;
+   shadow.visible=true;group.visible=true;
+
+  };
+  function exhibits(g){
+   const {mouse:m,egg:e}=g.visitors;
+   // Keep the low, quiet gaze of the study when waving in the distance.
+   const watchMouse=g.intruder==='mouse'?1:Math.max(.36*smooth((m.wave-.18)*3.6),m.listen);
+   const watchEgg=g.intruder==='egg'?1:e.phase==='belt'?1-smooth(e.progress):e.phase==='reverse'?0:smooth(e.pose*1.85);
+   for(const p of smallActors[1].pupils)p.morphTargetInfluences[0]=watchMouse;
+   for(const p of smallActors[0].pupils)p.morphTargetInfluences[0]=watchEgg;
+   live.visible=!g.intruder;
+   for(const item of smallActors)item.group.visible=false;
+   smallFill.intensity=0;
+   if(g.out)return;
+   setWave(forearm,smooth(m.wave));
+   if(g.intruder){
+    const i=g.intruder==='mouse'?1:0,arrival=smooth((g.age-.37)/.39);
+    const height=i?.556:.479;
+    if(g.age>.37){
+     place(i,0,1.35,-1.019,height,.27*(1-arrival),.12*arrival,0,.11);
+     smallFill.position.set(-.31,2.02,-.27);smallFill.intensity=.95*arrival;
+     setWave(forearm,smooth(g.age-.56));
+    }
+    return;
+   }
+   const remote=g.monitor||g.lift>.02;
+   if(m.phase==='studio'&&remote&&g.cam===4){
+    place(1,-9.65,.889,-9.38,.788,mix(-.27-.39*smooth(m.wave),-.80,m.listen),-.155-.15*m.listen,-.15,-.32);
+    smallFill.position.set(-10.15,2.23,-8.75);smallFill.intensity=1.77;
+   }else if(m.phase==='inside'){
+    const east=m.side===2;
+    place(1,east?2:-.65,1.143,1.06,.96,(east?-1:1)*(.59+.16*smooth(m.wave)),-.161,-.03,-.28);
+    smallFill.position.set(east?1.49:-.41,2.43,1.96);smallFill.intensity=1.17;
+   }
+   if(!remote||(g.cam!==7&&g.cam!==8&&g.cam!==3)||e.phase==='absent')return;
+   if(e.phase==='shelf'||e.phase==='edge'){
+    if(g.cam!==7)return;
+    const turn=smooth((e.pose-.14)/.72),reach=e.creep;
+    place(0,railX+mix(-.086,.02,reach),1.061,mix(-5.986,-5.51,reach),.82,
+      mix(-.49,.084,turn),-.094*reach,mix(.204,-.01,turn),-.097);
+   }else{
+    const p=e.progress,[x,z,yaw]=onConveyor(p);
+    const glance=Math.atan2(-1.7-x,8.92-z);
+    const turn=mix(glance,yaw-2*Math.PI,smooth((p-.70)/.19));
+    place(0,x,.902,z,.82,turn,-.117-.116*smooth((.69-p)/.33)-.24*smooth((p-.82)/.18),0,-.167-p*.154);
+    if(m.phase!=='inside'){
+     smallFill.position.set(x-.26,2.17,z+(p>.85?-.41:.74));
+     smallFill.intensity=p>.85?1.24:.52;
+    }
+   }
+  }
   level.background=new T.Color(0x060908);level.fog=new T.FogExp2(0x132524,.059);
   const eye=new T.PerspectiveCamera(58,1,.026,39),cctv=new T.PerspectiveCamera(46,16/9,.08,38);
   // The rig and the contact shadow travel together in real-world coordinates.
@@ -153,15 +234,54 @@ export async function makeStatue(host,encoded,contextLost){
   }
   function feedCamera(ch,t,asp,calm){
     const a=calm?0:Math.sin(.57*t)*.19;
+    // Shift the sensor crop, not the actual mounting point, on narrow screens.
+    const narrow=smooth((1.19-asp)/.76),short=narrow*smooth((768-worldH)/200);
+    // In landscape the minimum map width is 246px. Move east-side details
+    // into the clear area without changing the geometry or camera mount.
+    const mapInset=asp>1?limit((246/worldW-.233)+.23*Math.max(0,1.55-asp),0,.28):0;
+    let cropX=0,cropY=0;
     if(!ch){
       cctv.position.set(.14,2.93,-8.098);to.set(a*.59,1.37,-9.96);cctv.fov=59;
     }else if(ch<3){
       const d=ch===1?-1:1;
-      cctv.position.set(d*4.89,2.64,.26);to.set(d*4.37+a*.32,1.064,-3.08);cctv.fov=53
+      cctv.position.set(d*4.86,2.72,-3.56);to.set(d*(4.44+.31*narrow)+a*.32,1.18,-7.69);cctv.fov=50;
+      if(d>0)cropX=mapInset;
+      cropY=short*.19;
+    }else if(ch===9||ch===10){
+      const d=ch===9?-1:1;
+      // Fixed lenses on the lintels, looking diagonally across the last
+      // turn. The office and the other approach remain out of sight.
+      cctv.position.set(d*3.39,2.42,.19);to.set(d*4.74,1.05,-1.94);cctv.fov=63;
+      if(d>0)cropX=mapInset;
+      cropY=short*.14;
     }else if(ch===3){
-      cctv.position.set(.06,3.23,2.15);to.set(0,1.13,-.81);cctv.fov=78;
+      // Keep the receiving tray and the trolley in view above the mobile map.
+      cctv.position.set(.675,3.51,2.28);
+      to.set(.675,.72,mix(.89,1.61,narrow));cctv.fov=83+20*narrow;
+      const arrival=smooth((prevRun.visitors.egg.progress-.66)/.18);
+      const m=prevRun.visitors.mouse;
+      if(m.phase==='inside')cropX=m.side===2?narrow*.28+mapInset*1.48:-narrow*.28;
+      cropY=short*.151*arrival;
+      // The relay overrides the optical zoom, not the physical camera.
+      if(prevRun.handover?.active){
+       to.set(1.12+.21*(1-narrow),.973,.153);
+       cctv.fov=38+34*narrow;cropX=0;cropY=.035+.101*narrow;
+      }
+    }else if(ch===7){
+      cctv.position.set(railX+.14,1.684,-3.71);to.set(railX+.04+a*.18,1.497,-5.71);cctv.fov=37;
+    }else if(ch===8){
+      const e=prevRun.visitors.egg,moving=e.phase==='belt'||e.phase==='reverse';
+      const [x,z]=onConveyor(moving?limit(e.progress):.49);
+      const pan=.15+.85*smooth((1.65-asp)/.99);
+      cctv.position.set(-1.7,2.86,8.92);
+      to.set(mix(-1.23,x,pan),mix(1.32,.898,pan),mix(5.37,z,pan));cctv.fov=56;
+      cropY=short*.088;
     }else if(ch===5){
       cctv.position.set(2.72,2.78,-7.64);to.set(0,1.25,-4.94);cctv.fov=49;
+      if(prevRun.handover?.active){
+       to.set(-1.21,1.84,-4.03);
+       cctv.fov=36+10*narrow;cropY=.055*narrow;
+      }else if(narrow>0)to.lerp(vec(-1.21,1.8,-4.03),narrow);
     }else{
       const d=ch===4?-1:1;
       const shift=extension(d);
@@ -169,6 +289,8 @@ export async function makeStatue(host,encoded,contextLost){
     }
     cctv.aspect=asp;
     if(asp<1)cctv.fov+=11;
+    if(cropX||cropY)cctv.setViewOffset(asp,1,cropX*asp,cropY,asp,1);
+    else if(cctv.view?.enabled)cctv.clearViewOffset();
     cctv.lookAt(to);cctv.updateProjectionMatrix();
   }
   function deskCamera(g,t,dt,calm,lift){
@@ -178,6 +300,10 @@ export async function makeStatue(host,encoded,contextLost){
     const angle=yaw*1.238,breath=calm?0:Math.sin(t*1.72)*.007;
     at.set(.265*yaw,1.534+breath+.037*Math.abs(yaw),.643-.084*yaw*yaw);
     to.set(3*Math.sin(angle)+at.x,at.y-.594+pitch*.672+.035*Math.abs(yaw)+shake*Math.sin(t*99),at.z-3*Math.cos(angle));
+    if(g.handover?.spin>0&&!calm){
+      const focus=1-smooth((g.handover.spin-1.25)/1.35);
+      to.y-=1.71*focus*smooth((yaw-.45)/.33)*smooth((-pitch-.5)/.31);
+    }
     // Move the player's eyes to the glass. The last few centimetres fill the entire viewport.
     const k=smooth(lift);
     at.lerp(new T.Vector3(0,1.056,-.346),k);
@@ -200,8 +326,16 @@ export async function makeStatue(host,encoded,contextLost){
     // Never interpolate across a missing frame, even on a slow GPU.
     let facing=angle;
     if(g.mode==='rest')facing=g.turned?.02:-.27;
-    if(g.mode==='back')facing=Math.PI+s*.12;
-    if(g.mode==='far'||g.mode==='near')facing=g.turned?s*.086:-s*.42;
+    const glance=g.turned?smooth((g.watched-1.05)/.29):0;
+    const departing=-s*(Math.PI-mix(.12,.49,glance));
+    if(g.mode==='back'||g.mode==='feint')facing=departing;
+    if(g.mode==='far')facing=g.turned?s*.086:-s*.42;
+    const cornerYaw=s*mix(.14,-.41,glance);
+    if(g.mode==='near')facing=cornerYaw;
+    if(g.mode==='sprint'){
+      const from=g.reversing?departing:cornerYaw;
+      facing=mix(from,angle,smooth(g.age/(g.reversing?.31:.15)));
+    }
     if(g.mode==='repair'||g.mode==='relay')facing+=g.turned?0:-s*.48;
     if(['door','impact','breach'].includes(g.mode))facing=-s*1.26;
     live.position.set(x,(g.mode==='rest'?.118:0)+.003,z+(rush?smooth((g.age-.41)/.69)*.79:0));
@@ -213,10 +347,17 @@ export async function makeStatue(host,encoded,contextLost){
     else if(g.mode==='door')pose('Watch',Math.min(5.54,g.age*1.08),blend);
     else if(g.byGlass)pose('Notice',3.69,blend);
     else pose(g.turned?'Still':'Watch',g.turned?.5:g.pose,blend);
-    sideFill.position.set(x+.87*Math.sin(facing),2.32,z+1.05*Math.cos(facing));
-    sideFill.color.set(g.mode==='relay'?0x92ecee:0xffd3a2);
-    sideFill.intensity=g.out?0:rush?.05+.85*g.age:g.dist>12?(g.light===g.side?.72:.019):Math.abs(x)<1?.48:1.22;
-    hall.tick(g,t);desk.tick(g,t);
+    // Raking light at the threshold: one edge of the face catches the hall tube.
+    // It stays fixed in the room as the figure turns, then falls away on entry.
+    const threshold=smooth((g.dist-11.6)/1.9);
+    sideFill.position.set(x+mix(.87*Math.sin(facing),-s*.84,threshold),
+      2.32-.22*threshold,z+mix(1.05*Math.cos(facing),-.69,threshold));
+    sideFill.color.set(g.mode==='relay'?0x92ecee:0xffd3a2).lerp(s<0?westKey:eastKey,threshold);
+    sideFill.intensity=g.out ? 0 : rush ? .08+.85*g.age : mix(Math.abs(x)<1?.48:1.22,1.38,threshold);
+    hall.tick(g,t);desk.tick(g,t);exhibits(g);relief.watch(g,t,calm);finale.watch(g);
+    if(relief.officer.root.visible&&relief.root.visible){
+     smallFill.position.set(.73,2.24,.95);smallFill.color.setHex(0xffd49a);smallFill.intensity=2.58;
+    }else smallFill.color.setHex(0xffd889);
     level.fog.density=g.out?.18:.054;
     const remote=g.lift>=.975;
     if(!remote&&g.monitor&&!g.out&&g.lift>.02){
@@ -256,19 +397,42 @@ export async function makeStatue(host,encoded,contextLost){
     const slow=1-Math.exp(-dt*6.9),fast=1-Math.exp(-dt*22);
     headH=mix(headH,(calm?.09:.29)*u,slow);
     headV=mix(headV,(calm?.05:.18)*v,slow);
-    eyesH=mix(eyesH,limit(.68*u-headH,-.43,.43),fast);
-    eyesV=mix(eyesV,limit(.57*v-headV,-.33,.33),fast);
+    eyesH=mix(eyesH,limit(.62*u-headH,-.295,.295),fast);
+    eyesV=mix(eyesV,limit(.54*v-headV,-.245,.245),fast);
     gazeRig.forEach((bone,i)=>{
       base[i].copy(bone.quaternion);
       // Irises are painted on outward-facing spherical eyeballs. Compensate
       // for their rest axes without moving the centres out of the sockets.
       if(i===0)dir.set(headV-.033,headH+.082,0,'YXZ');
-      else dir.set(eyesV-.049,eyesH+(i===1?-.075:.075),0,'YXZ');
+      else dir.set(eyesV-.081,eyesH+(i===1?-.035:.035),0,'YXZ');
       bone.quaternion.copy(delta.setFromEuler(dir));
     });
     following=true;
   }
   function impactView(g,rel,calm){
+    if(g.intruder){
+     const slot=g.intruder==='mouse'?1:0;
+     const lunge=smooth((rel-.08)/.34),wobble=calm?0:Math.sin(39*rel)*.042*lunge*(1-smooth((rel-.47)/.51));
+     const q=smallActors[slot];q.shadow.visible=false;
+     // The lens is now below the exhibit. Bring its gaze down to the guard.
+     for(const p of q.pupils)p.morphTargetInfluences[0]=1-.85*smooth(lunge);
+     q.model.rotation.set(.12-.05*lunge,0,wobble);q.group.position.z=-1.019+lunge*(calm?.38:.84);
+     q.group.position.y=1.35-.049*lunge;
+     setWave(forearm,1-lunge);
+     const middle=q.irises[0].getWorldPosition(at).lerp(q.irises[1].getWorldPosition(to),.5);
+     eye.position.set(0,1.534,.643);
+     eye.lookAt(0,mix(1.20,middle.y-.033,lunge),middle.z);eye.rotateZ(wobble);
+     eye.fov=mix(54,calm?40:aspect<1?38:18,lunge);eye.aspect=aspect;eye.updateProjectionMatrix();
+     if(slot===1){
+      // As the mouse crosses the desk lamp the light catches its forehead,
+      // with the underside of each socket falling into shadow.
+      smallFill.position.set(-.024,1.907,.095);
+      smallFill.intensity=mix(1.44,.192,lunge);
+     }else{
+      smallFill.position.set(-.252,2.014,.406);smallFill.intensity=1.44;
+     }
+     renderer.render(level,eye);return;
+    }
     const s=g.side===1?-1:1,attack=smooth((rel-.099)/.371);
     const shock=calm?0:attack*(1-smooth((rel-.48)/.55));
     live.position.set(s*(1.73-.38*attack),.003,.08+.12*attack);
@@ -292,6 +456,15 @@ export async function makeStatue(host,encoded,contextLost){
     const title=screen==='title',scare=screen==='scare';
     if(worldW!==host.clientWidth||worldH!==host.clientHeight||!cw)resize();
     canvas.style.visibility='visible';
+    if(screen==='handoff'||screen==='film'){
+      if(actor.parent!==live){live.add(actor,floor);live.scale.setScalar(1.91)}
+      actor.rotation.y=0;actor.scale.setScalar(1);prevRun=null;
+      for(const item of smallActors)item.group.visible=false;
+      sideFill.intensity=0;level.fog.density=.05;
+      hall.tick(g,t);desk.tick(g,t,info.film==='unsealed'?Math.max(0,rel-7.45):0);
+      finale.finish({renderer,level,live,actor,floor,pose,fill:smallFill,aspect,film:info.film,t:rel,calm,proof:g.handover.proof});
+      return;
+    }
     if(screen==='play'){play(g,t,calm);return}
     if(scare){impactView(g,rel,calm);return}
     if(!title){canvas.style.visibility='hidden';return}
@@ -307,9 +480,18 @@ export async function makeStatue(host,encoded,contextLost){
     }
     renderer.render(scene,cam);
   }
+  // Disregard tab suspension and isolated shader uploads. A temporary slowdown
+  // must not leave the next room (or the next shift) permanently soft.
+  let slow=0,fast=0;
   function budget(dt){
-    if(dt>.07)low+=1;else low=Math.max(0,low-.18);
-    if(low>=15&&quality>.68){quality*=.79;low=0;resize()}
+    if(dt<=0||dt>=.22||document.hidden){slow=fast=0;return}
+    slow=dt>.056?slow+dt:Math.max(0,slow-2*dt);
+    fast=dt<.027?fast+dt:Math.max(0,fast-3*dt);
+    if(slow>=2.4&&quality>.64)quality=Math.max(.64,quality-.18);
+    else if(fast>=5&&quality<1)quality=Math.min(1,quality+.09);
+    else return;
+    slow=fast=0;resize();
   }
+  const westKey=new T.Color(0xffbf76),eastKey=new T.Color(0x9bdde5);
   resize();return {render,resize,budget,pick};
 }

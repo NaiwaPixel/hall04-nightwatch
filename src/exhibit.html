@@ -1,0 +1,20 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>奶蛋与奶鼠 · 四号馆藏品记录</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;overflow:hidden}body{margin:0;color:#ebdfbd;background:radial-gradient(ellipse at 40% 38%,#24302a 0%,#141b17 41%,#050908 84%);font:14px system-ui,"Microsoft YaHei",sans-serif}
+#stage,main{position:fixed;inset:0}#stage{touch-action:none;cursor:grab}#stage:active{cursor:grabbing}canvas{display:block}
+main{pointer-events:none;margin:clamp(18px,3.7vw,64px);display:flex;flex-direction:column;justify-content:space-between}
+header,footer,nav{display:flex;align-items:center;gap:8px}header,footer{justify-content:space-between}header{align-items:flex-start}
+b,small{font:12px/1.6 Consolas,monospace;letter-spacing:2px;color:#ceb587}h1{font:normal clamp(32px,4vw,62px)/1.25 STSong,SimSun,serif;margin:8px 0;letter-spacing:.18em}p{margin:8px 0;letter-spacing:.14em;color:#b5b7a8}
+button{background:#0c1312bb;color:inherit;border:1px solid #d4c8a445;border-radius:3px;padding:11px 17px;cursor:pointer;letter-spacing:.11em;font:inherit;pointer-events:auto}
+button[aria-pressed=true],button:hover{background:#d6ba81;color:#171b13;border-color:#e3cb9f}#state{margin:auto;text-align:center;color:#dbba82}
+@media(max-width:760px){main{margin:16px}header{flex-direction:column}header p{display:none}h1{margin:4px 0;}footer{flex-direction:column;gap:4px}button{padding:10px 8px; font-size:13px}small,b{font-size:10px}p{font-size:12px}}
+@media(max-width:960px){footer p{display:none}nav{gap:4px}button{padding-inline:8px}}
+@media(max-width:370px){button{padding-inline:5px;letter-spacing:0;font-size:12px}}
+@media(max-height:475px){h1{font-size:22px}header p,small,b{display:none}header{flex-direction:row}main{margin:8px}nav{margin-left:auto}button{padding:7px 6px}}
+</style></head>
+<body><div id="stage"></div><main>
+<header><div><b id="catalogue">HALL 04　 /　02 + 03</b><h1 id="subject">奶蛋与奶鼠</h1><p>四号馆 · 藏品记录</p></div><nav><button id="frog">奶蛙</button><button id="egg">奶蛋</button><button id="mouse">奶鼠</button><button id="duo" aria-pressed="true">同框</button><button id="pair">三人同框</button></nav></header>
+<div id="state">正在调取藏品…</div>
+<footer><nav><button id="face" aria-pressed="true">正面</button><button id="side">侧面</button><button id="back">背面</button><button id="eyes" aria-pressed="false">眼部</button><button id="spin" aria-pressed="false">自动旋转</button><button id="wave">举手</button></nav><p>拖动旋转　滚轮或双指缩放</p><small>NAIWAPIXEL　 /　04</small></footer>
+</main><!--LICENSE--><script>window.exhibit=/*DATA*/;/*CODE*/</script></body></html>

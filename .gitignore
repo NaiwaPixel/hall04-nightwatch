@@ -1,5 +1,7 @@
 node_modules/
 dist/
+archive/
+tests/frames/
 tests/*.jpg
 tests/unpacked*/
 *.log

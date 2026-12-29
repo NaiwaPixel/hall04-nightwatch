@@ -1,14 +1,14 @@
 import * as T from 'three';
 // Reproducible plaster pits, worn enamel, glazed tiles, desk grain and stamped lettering.
-export function surfaces(){
+function canvasTexture(w,h,paint){
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ paint(c.getContext('2d'),w,h);
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
+ t.wrapS=t.wrapT=T.RepeatWrapping;return t
+}
+export function surfaces(tex=canvasTexture){
  let state=91;
  const rnd=()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296);
- const tex=(w,h,paint)=>{
-  const c=document.createElement('canvas');c.width=w;c.height=h;
-  paint(c.getContext('2d'),w,h);
-  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
-  t.wrapS=t.wrapT=T.RepeatWrapping;return t
- };
  function mist(c,w,h,levels=7,alpha=.35){
   const tile=document.createElement('canvas');
   for(let i=0,n=5;i<levels;i++,n*=2){

@@ -18,13 +18,13 @@ const read = name => fs.readFileSync(path.resolve(__dirname,name), 'utf8');
   const {output}=await bundle.generate({format:'iife', minify:true});
   await bundle.close();
   const js=output[0].code.replace(/<\/script/gi,'<\\/script');
-  const assets={};
+  const assets={enamel:'data:image/png;base64,'+require('./packaging/enamel.cjs')().toString('base64')};
   for(const name of ['naiwa.glb','corridor.webp','booth.webp','dawn.webp']){
     const data=fs.readFileSync(path.join(__dirname,'assets',name)).toString('base64');
     assets[name.split('.')[0]]=name.endsWith('.glb')?data:'data:image/webp;base64,'+data;
   }
   const pack=read('src/screen.html')
-   .replace('/*STYLES*/',()=>read('src/style.css'))
+   .replace('/*STYLES*/',()=>read('src/style.css')+'\n'+read('src/closing.css'))
    .replace('<!--LICENSE-->',()=>'<!-- Three.js\n'+read('THREE-LICENSE.txt')+'-->')
    .replace('/*BUNDLE*/',()=>js)
    .replace('/*ASSETS*/',()=>JSON.stringify(assets));

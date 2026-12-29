@@ -10,8 +10,8 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("四号馆 · 闭馆之后")]
 [assembly: AssemblyCompany("NaiwaPixel")]
 [assembly: AssemblyProduct("Hall 04 · After Hours")]
-[assembly: AssemblyVersion("0.3.0.0")]
-[assembly: AssemblyFileVersion("0.3.0.0")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
 
 internal static class Entry {
     [STAThread]
@@ -79,6 +79,36 @@ internal sealed class GameWindow : Form {
         web.Focus();
     }
 
+    async Task<bool> CheckHandover(CoreWebView2 core) {
+        // Use actual buttons and running WebGL frames in the test profile.
+        var ready = await core.ExecuteScriptAsync(
+            "(function(){const $=s=>document.querySelector(s);"+
+            "$('#pauseBtn').click();$('#toMenu').click();"+
+            "if(document.body.dataset.screen!=='title'||!$('#record').textContent.includes('3 / 4'))return false;"+
+            "$('#nextNight').click();$('#start').click();if($('#instructions').hidden)return false;"+
+            "$('#accept').click();$('#flip').click();document.querySelectorAll('[data-cam]')[3].click();"+
+            "return document.body.dataset.screen==='play';})()");
+        if (ready != "true") return false;
+        bool chair = false;
+        for (int i=0; i<180; i++) {
+            if (await core.ExecuteScriptAsync(
+                "!document.getElementById('interlock').hidden && document.getElementById('code').textContent==='CAM 04'") == "true") {
+                chair = true;
+                break;
+            }
+            await Task.Delay(100);
+        }
+        if (!chair) return false;
+        await core.ExecuteScriptAsync("document.querySelectorAll('[data-cam]')[5].click()");
+        for (int i=0; i<120; i++) {
+            if (await core.ExecuteScriptAsync(
+                "document.getElementById('interlock').classList.contains('linked') && document.getElementById('code').textContent==='CAM 06'") == "true")
+                return true;
+            await Task.Delay(100);
+        }
+        return false;
+    }
+
     async void Boot(object sender, EventArgs args) {
         try {
             var content = Path.Combine(root, "Game");
@@ -107,6 +137,12 @@ internal sealed class GameWindow : Form {
             core.ContainsFullScreenElementChanged += (s,e) => FullScreen(core.ContainsFullScreenElement);
             var loaded = new TaskCompletionSource<bool>();
             core.NavigationCompleted += (s,e) => loaded.TrySetResult(e.IsSuccess);
+            if (check) {
+                // An old three-shift save in the dedicated temporary profile.
+                await core.AddScriptToExecuteOnDocumentCreatedAsync(
+                    "if(location.hostname==='hall04.naiwapixel.example')localStorage.setItem('naiwa.hall04.watch.settings',"+
+                    "JSON.stringify({done:[true,true,true],night:2,mute:true}))");
+            }
             core.Navigate(address);
             if (await Task.WhenAny(loaded.Task, Task.Delay(30000)) != loaded.Task || !loaded.Task.Result)
                 throw new IOException("The local document did not load.");
@@ -121,14 +157,35 @@ internal sealed class GameWindow : Form {
                 var statusText = await core.ExecuteScriptAsync(
                     "(function(){const $=s=>document.querySelector(s);"+
                     "if(document.body.dataset.screen!=='title'||!$('#statue')||!$('#statue').getContext('webgl2'))return 'NO_TITLE_OR_WEBGL';"+
-                    "$('#start').click();$('#flip').click();document.querySelectorAll('[data-cam]')[1].click();return document.body.dataset.screen;})()");
+                    "$('#ensemble').click();$('#flip').click();document.querySelectorAll('[data-cam]')[4].click();return document.body.dataset.screen;})()");
                 for(int i=0;i<95;i++){
                     if(await core.ExecuteScriptAsync("document.body.classList.contains('feed')")=="true")break;
                     await Task.Delay(170);
                 }
                 var camera = await core.ExecuteScriptAsync("document.getElementById('code').textContent");
-                Console.WriteLine("Screen " + statusText + " / camera " + camera);
-                if (statusText == "\"play\"" && camera == "\"CAM 02\"" && await core.ExecuteScriptAsync("document.body.classList.contains('feed')")=="true") ExitCode = 0;
+                await core.ExecuteScriptAsync("document.querySelectorAll('[data-cam]')[7].click()");
+                for(int i=0;i<40;i++){
+                    if(await core.ExecuteScriptAsync("document.getElementById('code').textContent==='CAM 08'")=="true")break;
+                    await Task.Delay(85);
+                }
+                var second = await core.ExecuteScriptAsync("document.getElementById('code').textContent");
+                Console.WriteLine("Screen " + statusText + " / cameras " + camera + ", " + second);
+                bool corners = true;
+                foreach (int index in new int[] {9, 10}) {
+                    await core.ExecuteScriptAsync("document.querySelectorAll('[data-cam]')[" + index + "].click()");
+                    string label = "\"CAM " + (index + 1) + "\"";
+                    bool switched = false;
+                    for (int i = 0; i < 40; i++) {
+                        await Task.Delay(85);
+                        if (await core.ExecuteScriptAsync("document.getElementById('code').textContent") == label) {
+                            switched = true;
+                            break;
+                        }
+                    }
+                    corners &= switched;
+                }
+                if (corners && statusText == "\"play\"" && camera == "\"CAM 05\"" && second == "\"CAM 08\"" && await core.ExecuteScriptAsync("document.body.classList.contains('feed')")=="true")
+                    ExitCode = await CheckHandover(core) ? 0 : 3;
                 Close();
             }
         } catch (Exception e) {

@@ -7,6 +7,6 @@ NaiwaPixel releases the original code, character model, artwork, sound design an
 
 Source and releases
 https://github.com/NaiwaPixel/hall04-nightwatch
-https://github.com/NaiwaPixel/hall04-nightwatch/releases/tag/v0.3.0
+https://github.com/NaiwaPixel/hall04-nightwatch/releases
 
 Third-party components retain their respective licenses. The Three.js MIT notice is embedded in the HTML and included in THREE-LICENSE.txt. For the Windows player, WebView2 notices are in Runtime/Licenses.

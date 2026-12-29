@@ -1,4 +1,4 @@
-import {extension,portalZ,bayZ} from './plan.js';
+import {extension,portalZ,bayZ,corridorX,roomFaceX} from './plan.js';
 import * as T from 'three';
 
 // Three linked spaces share wall openings, lights and sight lines with the
@@ -13,18 +13,21 @@ export function buildWings(k,wall){
   const x=d*8.71,z=portalZ(d);
   wall(x,z-2.73,0,5.45);wall(x,z+2.73,pi,5.45);
   wall(d*11.41,z,-d*pi*.5,5.46);
-  wall(d*6,z-1.915,d*pi*.5,1.63);
-  wall(d*6,z+1.915,d*pi*.5,1.63);
+  wall(d*roomFaceX,z-1.915,d*pi*.5,1.63);
+  wall(d*roomFaceX,z+1.915,d*pi*.5,1.63);
   for(let i of [-1,1])for(let j of [-1,1])
    plane(env,x+i*1.35,0,z+j*1.365,2.7,2.73,ground).rotation.x=-pi/2;
   box(env,x,3.75,z,5.55,.16,5.5,green);
-  for(const edge of [3.17,6]){
-   const entry=edge===6?z:bayZ;
-   box(env,edge*d,3.15,entry,.31,1.09,2.24,metal);
-   for(let s of [-1,1])box(env,edge*d,1.34,entry+s*1.1,.25,2.68,.14,bronze);
-   const header=group(env,d*(edge+(edge>4?-.18:.18)),2.97,entry,(edge>4?-1:1)*d*pi/2);
+  for(const edge of [3.17,corridorX]){
+   const entry=edge===corridorX?z:bayZ;
+   // Extend the jamb into the room without moving the corridor-facing reveals.
+   const extra=edge===corridorX?roomFaceX-corridorX:0;
+   const jambX=(edge+extra/2)*d;
+   box(env,jambX,3.15,entry,.31+extra,1.09,2.24,metal);
+   for(let s of [-1,1])box(env,jambX,1.34,entry+s*1.1,.25+extra,2.68,.14,bronze);
+   const header=group(env,d*(edge+(edge>4?-.18:.18)),2.86,entry,(edge>4?-1:1)*d*pi/2);
    sign(header,0,0,0,1.4,.36,edge<4?'06 · 转运间':d<0?'05 · 修复室':'07 · 配电室');
-   box(header,0,-.25,.02,.85,.046,.073,edge<4?red:d<0?amber:aqua);
+   box(header,0,-.22,.02,.85,.046,.073,edge<4?red:d<0?amber:aqua);
    for(let j=-4;j<=4;j++)box(env,d*edge,.009,entry+j*.224,.29,.014,.104,j%2?ink:brass).rotation.y=.4;
   }
   for(const off of [-1.72,.8])pipe(env,[6*d,3.39,z+off],[11.36*d,3.39,z+off],.058,bronze);
@@ -133,6 +136,7 @@ export function buildWings(k,wall){
  for(let i=0;i<3;i++){
   box(env,-1.44+i*1.44,.008,-5.25,.86,.011,.054,brass);
  }
+ const pulleys=[];
  for(let x of [-1.29,1.61]){
   const chain=group(env,x,3.38,-5.37);
   for(let i=0;i<13;i++){
@@ -140,18 +144,52 @@ export function buildWings(k,wall){
    r.scale.y=1.68;r.rotation.y=i%2*pi*.5
   }
   k.ring(chain,0,-1.19,0,.13,.024,brass);
+  k.bake(chain);chain.userData.moving=true;pulleys.push(chain);
  }
  const header=group(env,0,2.43,-3.38,pi);
  sign(header,0,0,0,1.77,.35,'06    /    禁 止 穿 行','#f8e4ae','#772517');
  box(header,0,.244,.054,.69,.048,.085,red);
  const glass=light(env,-.81,2.31,-3.61,0xff8b49,.79,3.4);
  const halo=glow(header,0,.263,.138,1.72,.63,0xff3012,.49);
+ // CAM 06 is mounted beside the east door, looking back at the booth.
+ // The old interlock repeater faces the camera so the hidden door still
+ // has a physical tell. East is on the left from this side of the glass.
+ const relay=group(env,-1.58,2.34,-3.98,2.34);
+ box(relay,0,0,0,1.4,.485,.119,metal);
+ box(relay,0,0,.067,1.35,.437,.039,ink);
+ const indicators=[];
+ for(const d of [-1,1]){
+  const x=-d*.332;
+  pipe(relay,[x,.21,0],[x,1.38,0],.016,bronze);
+  const plate=label(d<0?'西  W':'E  东','#281e10','#ecd19e',1.72);
+  plate.color.setScalar(.018);
+  plate.emissiveMap=plate.map;
+  plate.emissive.setHex(d<0?0xffc987:0xafeaff);
+  plane(relay,x,0,.098,.618,.358,plate);
+  const flare=glow(relay,x,0,.126,1.165,.714,d<0?0xffb157:0x8bdfff);
+  indicators.push({plate,flare});
+ }
  return (g,t)=>{
   const blink=g.trip?.46+.31*Math.cos(5.84*t):.077;
   alarm.intensity=g.out?0:blink*7;
   main.intensity=g.out?0:g.trip?.62:7.72;
   pilot.material.opacity=g.out?0:blink;
-  rear.intensity=g.out?0:g.byGlass?.24:1.29;
+  const side=g.latchSide;
+  const elapsed=g.afterLight>0?4:g.handover?.active?Math.max(0,g.handover.age-g.handover.click):Math.max(0,g.age-.65);
+  const latch=side?Math.min(1,elapsed*6):0;
+  const swing=side?Math.exp(-elapsed*.88)*Math.sin(elapsed*6.2):0;
+  for(let i=0;i<2;i++){
+   const {plate,flare}=indicators[i];
+   const open=side===i+1;
+   const hot=open?latch*(1+.14*swing):0;
+   plate.emissiveIntensity=g.out?0:.031+hot*1.24;
+   flare.material.opacity=hot*.31;
+   pulleys[i].rotation.z=open?(i?1:-1)*.44*swing:0;
+  }
+  // Reuse the existing lamp for the pool of light at the released door.
+  rear.position.set(side?(side===1?-2.83:2.83):0,side?1.32:2.81,side?2.12:.63);
+  rear.color.setHex(side===2?0x8bdfff:0xffbc76);
+  rear.intensity=g.out?0:side?latch*5.8:g.byGlass?.24:1.29;
   glass.intensity=g.out?0:g.byGlass?2.87:.79;
   halo.material.opacity=g.byGlass?.84:.31;
   sheets.forEach((s,i)=>{s.rotation.y=Math.sin(t*1.09+i)*.036+(g.mode==='repair'?Math.sin(g.age*4)*.22*Math.exp(-g.age*.91):0)});

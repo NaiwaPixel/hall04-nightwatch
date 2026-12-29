@@ -9,7 +9,11 @@
 <body data-screen="boot">
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="symbols" aria-hidden="true">
  <defs>
-  <symbol id="beam" viewBox="0 0 24 24"><path d="M9 8h6l2 4-3 3v6h-4v-6l-3-3zM12 5V1M7 6 4 3M17 6l3-3"/></symbol>
+  <symbol id="vessel" viewBox="0 0 24 24"><path d="M12 3c-4 0-8 8-8 12a8 7 0 0 0 16 0c0-4-4-12-8-12zM8 13l3 2 2-4 3 2"/></symbol>
+  <symbol id="belt" viewBox="0 0 24 24"><path d="M4 8h16m-11-5L4 8l5 5M5 16h14a2.5 2.5 0 0 1 0 5H5a2.5 2.5 0 0 1 0-5z"/></symbol>
+  <symbol id="pipeSound" viewBox="0 0 24 24"><path d="M2 4h11q7 0 7 7v10h-6V11a1 1 0 0 0-1-1H2M5 2v10m7 5h10"/></symbol>
+  <symbol id="grateSound" viewBox="0 0 24 24"><path d="M2 6h20v13H2zM6 10h12M6 15h12M6 2l2 2m10-2-2 2"/></symbol>
+  <symbol id="chairSound" viewBox="0 0 24 24"><path d="M5 3h14v8H5zM8 11v4m8-4v4M3 15h18v3H3zM6 18v4m12-4v4"/></symbol>
   <symbol id="gate" viewBox="0 0 24 24"><path d="M3 21V3h18v18M6 7h12M6 11h12M6 15h12M6 19h12"/></symbol>
   <symbol id="screenIcon" viewBox="0 0 24 24"><path d="M2 4h20v14H2zM8 21h8M12 18v3M5 7h6"/></symbol>
   <symbol id="museum" viewBox="0 0 42 36"><path d="M1 32h40M3 28h36M4 24V10L21 2l17 8v14M4 10h34M10 24v-9h4v9m5 0v-9h4v9m5 0v-9h4v9" /></symbol>
@@ -21,6 +25,8 @@
   <symbol id="go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
   <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3.2" d="M8 4v16m8-16v16"/></symbol>
   <symbol id="book" viewBox="0 0 24 24"><path d="M5 2h15v20H5q-2 0-2-2V4q0-2 2-2Zm-2 18q0-2 2-2h15M7 7h9M7 11h6"/></symbol>
+  <symbol id="tagKey" viewBox="0 0 24 24"><circle cx="7" cy="8" r="5"/><circle cx="7" cy="8" r="1.5"/><path d="m11 11 10 10m-5-5 3-3m0 6 3-3"/></symbol>
+  <symbol id="lockCase" viewBox="0 0 24 24"><path d="M2 8h20v13H2zM2 12h8m4 0h8M9 8V5h6v3M10 11h4v5h-4z"/></symbol>
   <symbol id="bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8L20 9h-7z"/></symbol>
   <symbol id="cut" viewBox="0 0 24 24"><path d="m3 3 18 18M4 8q-5 5 1 10m3-7q-2 3 0 5m3-3 2 2m-1 2v5M9 5q6-3 9 4m-3-6q10 4 6 13M12 9q4-1 4 3"/></symbol>
   <symbol id="eye" viewBox="0 0 24 24"><path d="M1 12Q12-3 23 12 12 27 1 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
@@ -54,11 +60,14 @@
        <div id="choice" aria-live="polite"><em id="nightName"></em><span id="nightTag"></span><em id="checked"></em></div>
        <button id="nextNight" class="icon" aria-label="下一夜"><svg><use href="#next"/></svg></button>
      </div>
-     <div class="entry"><button id="start" class="primary">开始值班 <svg><use href="#go"/></svg></button>
-     <button id="guide" class="link"><svg><use href="#book"/></svg>值班守则</button></div>
+     <div class="entry"><button id="start" class="primary"><span id="startLabel">开始值班</span><svg><use href="#go"/></svg></button>
+     <div class="entryAux">
+       <button id="guide" class="link"><svg><use href="#book"/></svg>值班守则</button>
+       <button id="ensemble" class="link" title="独立挑战 · 不改变主线进度"><svg><use href="#eye"/></svg>三只同场</button>
+     </div></div>
    </div>
-   <div class="footInfo"><span>含突发近景与音效</span><b></b><span id="record">交班记录　0 / 3</span></div>
-   <div class="catalogue"><div class="bars"></div>H04 &nbsp;·&nbsp; 3D　/　03</div>
+   <div class="footInfo"><span>含突发近景与音效</span><b></b><button id="record" aria-haspopup="dialog">交班记录　0 / 4</button></div>
+   <div class="catalogue"><div class="bars"></div>H04 &nbsp;·&nbsp; V 1.0.0</div>
  </section>
  <section id="live" hidden>
 
@@ -66,12 +75,16 @@
     <div class="ticks"><div id="elapsed"></div></div>
    </div>
    <div id="powerPack"><div id="battery"><svg><use href="#bolt"/></svg><b id="power"></b><div id="cells"><i></i></div></div>
-    <div id="fault" hidden>07 · 漏电</div><div id="amps">负载 <span>▰</span></div></div>
+    <span id="service" role="img" hidden><svg aria-hidden="true"><use/></svg></span><div id="fault" hidden>漏电</div><div id="amps">负载 <span>▰</span></div></div>
    <div id="drag"></div>
+   <div id="interlock" hidden><span id="linkLamp"></span><span id="linkTime"></span><b><i id="linkMeter"></i></b></div>
    <div id="office">
      <button class="turn" id="turn1" aria-label="转向西廊"><svg><use href="#back"/></svg>西</button>
      <button class="turn" id="turn2" aria-label="转向东廊">东<svg><use href="#next"/></svg></button>
-     <div id="row"><div class="bank" id="bank1"><button id="lamp1" aria-pressed="false" title="按住照明"><svg><use href="#beam"/></svg>照明<kbd>A</kbd></button><button id="gate1" aria-pressed="false"><svg><use href="#gate"/></svg><span>西闸</span><kbd>Q</kbd></button></div><div class="bank" id="bank2"><button id="lamp2" aria-pressed="false" title="按住照明"><svg><use href="#beam"/></svg>照明<kbd>D</kbd></button><button id="gate2" aria-pressed="false"><svg><use href="#gate"/></svg><span>东闸</span><kbd>E</kbd></button></div></div>
+     <div id="row">
+      <button class="shutter" id="gate1" aria-pressed="false"><svg><use href="#gate"/></svg><span>西闸</span><kbd>Q</kbd></button>
+      <button class="shutter" id="gate2" aria-pressed="false"><svg><use href="#gate"/></svg><span>东闸</span><kbd>E</kbd></button>
+     </div>
      <button id="resetLook">回正 <kbd>S</kbd></button>
    </div>
    <div id="display" hidden>
@@ -87,23 +100,63 @@
        <small id="count"></small>
       </div>
       <nav id="map" aria-label="切换监控">
-       <svg viewBox="0 0 460 304" preserveAspectRatio="none" class="layout" aria-hidden="true">
-        <path d="M2 2H350V132H458V242H350V267H294V302H166V267H110V112H2Z"/>
-        <path d="M110 2V34 M110 76V112 M350 132V166 M350 208V242 M166 2V24 M166 71V108 M166 151V220 M166 259V267 M294 2V24 M294 71V108 M294 151V220 M294 259V267 M166 94H294 M166 192H294"/>
-        <path class="glass" d="M194 187H266 M194 197H266"/>
-        <path class="swing" d="M110 34H72Q72 74 110 76 M350 166H389Q389 208 350 208 M166 108H205Q205 151 166 151 M294 108H255Q255 151 294 151"/>
-        <path class="gateW" d="M166 220V259"/><path class="gateE" d="M294 220V259"/>
+       <svg viewBox="0 0 500 360" preserveAspectRatio="none" class="layout" aria-hidden="true">
+        <path d="M2 2H400V90H498V180H400V270H300V358H200V270H100V180H2Z"/>
+        <path d="M100 2V23 M100 65V180 M2 90H100 M400 90V114 M400 156V180 M200 2V23 M200 65V114 M200 156V204 M200 246V270 M300 2V23 M300 65V114 M300 156V204 M300 246V270 M200 90H300 M200 180H300 M200 270H230 M270 270H300"/>
+        <path class="bend" d="M100 180H200 M300 180H400"/>
+        <path class="glass" d="M218 175H282 M218 185H282"/>
+        <path class="swing" d="M100 23H79Q79 64 100 65 M400 114H419Q419 155 400 156 M200 114H218Q218 155 200 156 M300 114H282Q282 155 300 156"/>
+        <g class="duct westLine">
+         <path class="jacket" d="M79 44H111V259H217"/>
+         <path class="pipe" d="M79 44H111V259H217"/>
+         <path d="M79 38V50 M217 253V265 M221 253V265"/>
+        </g>
+        <g class="duct eastLine">
+         <path class="jacket" d="M111 12H389V259H283"/>
+         <path class="pipe" d="M111 12H389V259H283"/>
+         <path d="M283 253V265 M279 253V265"/>
+        </g>
+        <path class="lockW" d="M149 251V267 M155 251V267"/>
+        <path class="lockE" d="M345 251V267 M351 251V267"/>
+        <g class="beltLine">
+         <path class="rail" d="M50 180V315H200"/>
+         <path class="track" d="M50 180V315H200"/>
+         <path class="roller" d="M50 180V315H200"/>
+         <path d="M41 237L50 246L59 237 M126 306L135 315L126 324 M230 264V276H270V264Z M238 270H262"/>
+        </g>
+        <path class="gateW" d="M200 204V246"/><path class="gateE" d="M300 204V246"/>
+        <path class="hintW" d="M196 211V239 M204 211V239"/><path class="hintE" d="M296 211V239 M304 211V239"/>
        </svg>
        <button data-cam="0"><b>01</b>展厅</button><button data-cam="1"><b>02</b>西廊</button>
        <button data-cam="2"><b>03</b>东廊</button><button data-cam="3"><b>04</b>值班室</button>
        <button data-cam="4"><b>05</b>修复</button><button data-cam="5"><b>06</b>转运</button>
-       <button data-cam="6"><b>07</b>配电</button>
+       <button data-cam="6"><b>07</b>配电</button><button data-cam="7"><b>08</b>典藏</button>
+       <button data-cam="8"><b>09</b>传送</button>
+       <button data-cam="9" title="西拐角 · 0" aria-keyshortcuts="0"><b>10</b>西拐角</button>
+       <button data-cam="10" title="东拐角 · -" aria-keyshortcuts="-"><b>11</b>东拐角</button>
       </nav>
      </div>
    </div>
-   <button id="flip"><svg><use href="#screenIcon"/></svg><span>查看监控</span><kbd>空格</kbd></button>
+   <button id="flip"><svg><use href="#screenIcon"/></svg><span>查看监控</span><kbd>空格</kbd><em id="pilot" hidden></em></button>
+ </section>
+ <section id="handoff" hidden aria-labelledby="keyTitle">
+  <div class="reelInfo"><i></i> 06:00　 /　第四夜</div>
+  <div class="keyTray">
+   <h2 id="keyTitle">钥匙上刻着你的工号。</h2>
+   <div class="keyButtons">
+    <button id="give" class="primary"><svg><use href="#tagKey"/></svg>交还钥匙</button>
+    <button id="openCase"><svg><use href="#lockCase"/></svg>打开交接匣</button>
+   </div>
+   <p id="sealNotice"></p>
+   <button class="link" id="later">稍后交班</button>
+  </div>
+ </section>
+ <section id="film" hidden aria-label="交班录像">
+  <div class="reelInfo"><i></i><span id="reelName"></span></div>
+  <button id="skip" class="link">跳过 <svg><use href="#next"/></svg></button>
  </section>
  <div id="utilities" hidden>
+   <button id="smallLog" class="icon" title="交班记录" aria-label="交班记录" hidden><svg><use href="#book"/></svg></button>
    <button id="soundToggle" aria-label="声音" title="声音 M" class="icon"><svg><use href="#sound"/></svg></button>
    <button id="fullscreen" aria-label="全屏" title="全屏 F" class="icon"><svg><use href="#expand"/></svg></button>
    <button id="pauseBtn" aria-label="暂停" title="暂停 Esc" class="icon" hidden><svg><use href="#pause"/></svg></button>
@@ -112,14 +165,28 @@
    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
      <div class="folio"><i></i><span id="case"></span></div>
      <h2 id="dialogTitle"></h2><p id="message"></p>
+     <div id="archive" hidden>
+       <div id="entries"></div>
+       <div class="endings"><button id="tapeA"></button><button id="tapeB"></button></div>
+       <button id="resumeKey" class="link" hidden><svg><use href="#tagKey"/></svg>回到交接匣</button>
+     </div>
+     <div id="instructions" hidden>
+       <p><b>04</b><span>值班室<small>椅子响时，看清他指向哪边。</small></span></p>
+       <p><b>06</b><span>转运间<small>门闩亮起后，等联锁接通。</small></span></p>
+       <p><svg><use href="#gate"/></svg><span>放下监控<small>只关亮灯那侧。撞击停后再开闸。</small></span></p>
+     </div>
      <div id="rules">
 
-       <div><svg><use href="#eye"/></svg><p><strong>雪花一闪，它可能已经换了地方</strong>空格收放监控，数字 1–7 切机位。06 转运间连接两条回廊。值班室的正面是封死的观察窗。</p></div>
-       <div><svg><use href="#gate"/></svg><p><strong>左边是西廊，右边是东廊</strong>听到呼吸就放下监控，按住 A 或 D 照门口。看到它贴近时按 Q 或 E 落闸。S 回正。</p></div>
-       <div><svg><use href="#bolt"/></svg><p><strong>关闸耗电，断电会自动开门</strong>在 01 按 R 花 3% 电量鸣钟，引回尚未到门口的奶蛙。漏电时切到 07，按 R 复位。</p></div>
+       <div><svg><use href="#eye"/></svg><p><strong>雪花一闪，它可能已经换了地方</strong>空格收放监控，点地图或用左右键切换。数字 1–9 对应前九路，0 切到 10 西拐角，减号键切到 11 东拐角。</p></div>
+       <div><svg><use href="#gate"/></svg><p><strong>玻璃封死了，留意 06 两侧的门闩</strong>听到近处呼吸就放下监控。点箭头或按 A、D 转头，S 回正。Q 关西闸，E 关东闸。静音时看门边的金光。<span id="cornerTip">从第二夜起，盯住 10、11 初次停下的奶蛙能逼退它，折返冲刺仍要关闸。</span></p></div>
+       <div><svg><use href="#bolt"/></svg><p><strong>撞击停下就开闸，漏电去 07 按 R 复位</strong>奶蛙刚出展厅，在 01 鸣钟。走远后，在它那边的 02 西廊或 03 东廊按 R 广播。选错也扣一次和 3% 电，冲刺时无效。</p></div>
+       <div><svg><use href="#grateSound"/></svg><p><strong>查格栅里的眼睛，西管 10，东管 11</strong>刮擦可能是回声。查 02、03，格栅响就查 10、11。确认后在同侧拐角按 R 封管。封错会加快它进屋，盯住 04 看哪边抬起，解锁后再封。<span id="cableTip">它进屋会咬电线。每夜首次在 04 看清入室的奶鼠，马达过载耗电减半。</span></p></div>
+       <div><svg><use href="#belt"/></svg><p><strong>听到瓷器轻响，去 08 看货架</strong>盯住苏醒的奶蛋约一秒半能让它安静下来。听见滚轴转动就去 09，按 R 或点反转，耗电 1%。</p></div>
+       <div><svg><use href="#tagKey"/></svg><p><strong>交班时，以 06 的门闩为准</strong>椅子响起，先看 04 的手势，再看 06。亮灯后停留到联锁接通，放下监控，只关亮灯那边。若手势有误，守对门能解除交接匣的封签。</p></div>
      </div>
      <div id="score"></div>
-     <label class="option"><input type="checkbox" id="calm">减弱突发画面与音效</label>
+     <label id="calmLine" class="option"><input type="checkbox" id="calm">减弱突发画面与音效</label>
+     <p id="saveNotice" hidden>本机未允许保存。关闭页面后，本次记录会丢失。</p>
      <div id="decision"><button id="accept" class="primary"></button><button id="secondary" class="link"></button><button id="toMenu" class="link">回到标题</button></div>
    </div>
  </section>

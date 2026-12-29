@@ -1,18 +1,21 @@
-import {Shift,roster,clockText,pad} from './shift.js';
+import {Shift,rooms,roster,clockText,pad} from './shift.js';
+import {lastNight,challengeNight,storageKey,readRecord,completeShift,markEnding} from './nights.js';
+import {captions,cuts,runningTime} from './finale.js';
 import {makeStatue} from './statue.js';
 import {Foley} from './foley.js';
 import {el,cams,say,loadPlates,view,arrange,drawGame,drawScare} from './console.js';
-const prefs={mute:false,calm:matchMedia('(prefers-reduced-motion: reduce)').matches,done:[false,false,false],night:0};
-try{
-  const old=JSON.parse(localStorage.getItem('naiwa.hall04.watch.settings')||'{}');
-  if(Array.isArray(old.done)&&old.done.length===3)prefs.done=old.done.map(Boolean);
-  if([0,1,2].includes(old.night))prefs.night=old.night;
-  for(const k of ['calm','mute'])if(typeof old[k]==='boolean')prefs[k]=old[k];
-}catch{}
-function save(){try{localStorage.setItem('naiwa.hall04.watch.settings',JSON.stringify(prefs))}catch{}}
+let raw=null;
+try{raw=localStorage.getItem(storageKey)}catch{}
+const prefs=readRecord(raw,matchMedia('(prefers-reduced-motion: reduce)').matches);
+function save(){
+ try{localStorage.setItem(storageKey,JSON.stringify(prefs));el('saveNotice').hidden=true}
+ catch{el('saveNotice').hidden=false}
+}
 const fx=new Foley();
-let screen='boot',dialog='',g,actor,now=0,stamp=0,last=0,owner='',current=0;
-let px=null,py=null,resumeTarget,prevAudio='';
+const drawPanel=()=>drawGame(g,prefs.calm,prefs.mute||fx.ctx?.state!=='running');
+let screen='boot',dialog='',g,actor,now=0,stamp=0,last=0,current=0;
+let px=null,py=null,resumeTarget,prevAudio='',shortcut=false;
+let film='',cueIndex=0,tableau;
 const audible=()=>{if(!prefs.mute)fx.start()};
 function settings(){
   fx.set(prefs.mute,prefs.calm);
@@ -23,95 +26,168 @@ function settings(){
   save();
 }
 function toggleSound(){prefs.mute=!prefs.mute;settings();audible();fx.play('switch')}
-function release(){g?.release();owner=''}
 function show(mode){
-  release();screen=mode;stamp=now;view(screen,g);
-  if(g&&mode==='play')drawGame(g,prefs.calm);
+  screen=mode;stamp=now;view(screen,g);el('smallLog').hidden=screen!=='title';
+  if(g&&mode==='play')drawPanel();
   prevAudio='';
 }
 function close(){
-  dialog='';el('veil').hidden=true;for(const k of ['titlePage','live','utilities'])el(k).inert=false;
+  dialog='';el('veil').hidden=true;for(const k of ['titlePage','live','utilities','handoff','film'])el(k).inert=false;
   if(resumeTarget&&resumeTarget.isConnected&&screen==='title')resumeTarget.focus({preventScroll:true});
   else document.activeElement?.blur();
   last=performance.now();prevAudio='';
 }
 function menu(){
-  close();show('title');current=prefs.night;night(0);
+  shortcut=false;film='';close();show('title');current=prefs.night;night(0);
 }
 function night(d){
-  current=(current+d+3)%3;const spec=roster[current];
+  current=(current+d+roster.length)%roster.length;const spec=roster[current];
   say('nightName',spec.name);say('nightTag',spec.tag);say('checked',prefs.done[current]?'✓':'');
-  say('record','交班记录　'+prefs.done.filter(Boolean).length+' / 3');
+  say('record','交班记录　'+prefs.done.filter(Boolean).length+' / '+roster.length);
+  say('startLabel',current===lastNight&&prefs.pending?'继续交班':'开始值班');
   if(d){audible();fx.play('switch')}
 }
 function event(name,channel){
-  fx.play(name,channel);
+  fx.play(name,channel,g);
   if(name==='won'){
-    drawGame(g,prefs.calm);
-    prefs.done[g.night]=true;prefs.night=Math.min(2,g.night+1);save();
+    drawPanel();
+    completeShift(prefs,g.night,shortcut,!!g.handover?.proof);
+    save();
+    if(g.night===lastNight&&!shortcut){handoff();return}
     show('won');modal('won');
   }else if(name==='lost')show('scare');
 }
+function begin(index=current){
+  current=index;
+  if(!shortcut&&index===lastNight){
+    if(prefs.pending){handoff();return}
+    modal('brief');return;
+  }
+  start(index);
+}
 function start(index=current){
-  close();current=index;prefs.night=index;save();g=new Shift(index,event);audible();fx.play('boot');
+  close();current=index;if(!shortcut){prefs.night=index;save()}
+  g=new Shift(index,event);audible();fx.play('boot');
   show('play');last=performance.now();
+}
+function archive(){
+  el('entries').replaceChildren();
+  for(const [i,spec] of roster.entries()){
+    const row=document.createElement('div'),head=document.createElement('b'),copy=document.createElement('p');
+    head.textContent=spec.name+'　'+spec.tag;
+    copy.textContent=prefs.done[i]?spec.story:'尚未交班';
+    row.className=prefs.done[i]?'recorded':'blank';
+    row.append(head,copy);el('entries').append(row);
+  }
+  for(const [id,ending] of [['tapeA','returned'],['tapeB','unsealed']]){
+    const known=prefs.endings[ending];
+    el(id).disabled=!known;
+    say(id,known?'▷　'+captions[ending].title:'未归档　'+(id==='tapeA'?'Ⅰ':'Ⅱ'));
+  }
+  el('resumeKey').hidden=!(prefs.pending||prefs.proof);
+}
+function handoff(){
+  if(!prefs.done[lastNight])return;
+  close();audible();film='';
+  tableau=new Shift(lastNight,()=>{},()=>.53);tableau.cinematic=true;tableau.handover.proof=prefs.proof;
+  show('handoff');
+  el('openCase').disabled=!prefs.proof;
+  say('sealNotice',prefs.proof?'交接匣上的封签，已经断了。':'封签完好。下次，先看看 04 的人指着哪边。');
+  el('give').focus({preventScroll:true});
+  fx.play('paper');last=performance.now();
+}
+function roll(id,replay=false){
+  if(replay?!prefs.endings[id]:!markEnding(prefs,id))return;
+  if(!replay)save();
+  close();audible();film=id;cueIndex=0;
+  tableau=new Shift(lastNight,()=>{},()=>.53);tableau.cinematic=true;tableau.handover.proof=prefs.proof;
+  show('film');say('reelName','06:00　 /　交班室');
+  el('skip').focus({preventScroll:true});last=performance.now();
+}
+function endFilm(){
+  if(screen!=='film')return;
+  show('won');modal('epilogue');
+}
+function filmFrame(t){
+  const sequence=cuts[film];
+  while(cueIndex<sequence.length&&sequence[cueIndex][0]<=t)fx.play(sequence[cueIndex++][1]);
+  const album=film==='unsealed',print=album&&t>=4.25;
+  document.body.dataset.print=print?'yes':'no';
+  const name=print?(t<7.45?'01　中央展厅':'04　值班室'):!album&&t>1.94?'04　值班室':'交班室';
+  say('reelName',(print?'05:59:58':'06:00')+'　 /　'+name);
+  let blackout=0;
+  for(const at of album?[4.25,7.45]:[1.94])blackout=Math.max(blackout,1-Math.abs(t-at)*4.8);
+  el('blackout').style.opacity=Math.max(blackout*(prefs.calm?.26:.96),1-(runningTime[film]-t)*1.6,0);
+  if(t>=runningTime[film])endFilm();
 }
 function modal(kind){
   if(!dialog)resumeTarget=document.activeElement;
-  release();dialog=kind;prevAudio='';fx.setBed(false,g);
-  if(screen==='play')drawGame(g,prefs.calm);
+  dialog=kind;prevAudio='';fx.setBed(false,g);
+  if(screen==='play')drawPanel();
   el('veil').hidden=false;el('veil').scrollTop=0;
-  for(const k of ['titlePage','live','utilities'])el(k).inert=true;
-  const rules=kind==='guide'||kind==='pause',pause=kind==='pause',index=rules&&!pause?current:g.night;
-  const spec=roster[index],win=kind==='won',next=win&&index<2;
-  say('case','HALL 04   /   '+spec.name+' · '+spec.tag);
-  say('dialogTitle',rules?pause?'值班暂停':'值班守则':win?index===2?'最后一班结束':'天亮了':'信号中断');
-  say('message',rules?'守到早上 06:00。'+spec.note:win?spec.story:g.cause);
-  el('rules').hidden=!rules;el('score').hidden=rules;
-  if(!rules){
+  for(const k of ['titlePage','live','utilities','handoff','film'])el(k).inert=true;
+  const pause=kind==='pause',rules=kind==='guide'||pause,win=kind==='won',lost=kind==='lost';
+  const log=kind==='archive',brief=kind==='brief',end=kind==='epilogue';
+  const index=win||lost||pause?g.night:current;
+  const spec=roster[index],next=win&&!shortcut&&index<lastNight;
+  const summary=win||lost;
+  const title=log?'交班记录':end?captions[film].title:brief?'值班室里多了一把椅子':rules?pause?'值班暂停':'值班守则':win?shortcut?'挑战完成':'天亮了':'信号中断';
+  const line=log?'三只同场　'+prefs.practice+' 次完成　／　结局　'+Object.values(prefs.endings).filter(Boolean).length+' / 2':
+    end?captions[film].text:brief?'昨晚捡到的钥匙放在桌上。交接簿里，已经有人替你签了名。':
+    rules?'守到早上 06:00。'+spec.note:win?shortcut?'三只藏品都留在馆内。挑战单独计数，主线进度已保留。':spec.story:g.cause;
+  say('case','HALL 04　 /　'+(log?'夜班档案':end?'结局　'+(film==='returned'?'Ⅰ':'Ⅱ'):shortcut?'三只同场 · 独立挑战':spec.name+' · '+spec.tag));
+  say('dialogTitle',title);say('message',line);
+  el('rules').children[3].hidden=spec.level<1;el('rules').children[4].hidden=spec.level<2;
+  el('rules').children[5].hidden=!spec.handover;
+  el('cornerTip').hidden=spec.level<1;
+  el('cableTip').hidden=spec.level<2;
+  el('rules').hidden=!rules;el('score').hidden=!summary;
+  el('archive').hidden=!log;el('instructions').hidden=!brief;
+  el('calmLine').hidden=log||end;
+  if(log)archive();
+  if(summary){
     el('score').replaceChildren();
-    for(const [v,name] of [[clockText(g.time),'值守到'],[pad(g.blocks),'成功阻拦'],[pad(g.recalled),'报时引回'],[Math.ceil(g.power)+'%','剩余电量']]){
+    for(const [v,name] of [[clockText(g.time),'值守到'],[pad(g.blocks+g.visitors.saved),'成功阻拦'],[pad(g.recalled),'广播引回'],[Math.ceil(g.power)+'%','剩余电量']]){
       const d=document.createElement('div'),b=document.createElement('b');b.textContent=v;d.append(b,name);el('score').append(d);
     }
   }
-  say('accept',rules?pause?'继续值班':'开始值班':win?next?'进入下一夜':'回到标题':'再来一班');
-  say('secondary',rules?'返回':win?'重玩本夜':'查看守则');
-  el('secondary').hidden=pause;el('toMenu').hidden=kind==='guide'||(win&&!next);
+  const resuming=kind==='guide'&&screen==='title'&&index===lastNight&&prefs.pending;
+  say('accept',log?'返回':end?'回到标题':resuming?'继续交班':rules?pause?'继续值班':'开始值班':brief?'开始交班':win?next?'进入下一夜':'回到标题':'再来一班');
+  say('secondary',end?'重看结局':rules||brief?'返回':win?'重玩本夜':'查看守则');
+  el('secondary').hidden=pause||log;
+  el('toMenu').hidden=!pause&&!lost&&!next;
   el('accept').focus({preventScroll:true});
 }
 function accept(){
   const d=dialog;
-  if(d==='pause')close();
-  else if(d==='won'&&g.night===2)menu();
-  else start(d==='won'?g.night+1:current);
+  if(d==='pause'||d==='archive')close();
+  else if(d==='guide'&&screen==='title'&&current===lastNight&&prefs.pending)handoff();
+  else if(d==='epilogue'||(d==='won'&&(shortcut||g.night===lastNight)))menu();
+  else if(d==='won')begin(g.night+1);
+  else start(current);
 }
 function secondary(){
-  if(dialog==='guide'||dialog==='pause'){close();if(screen==='lost')modal('lost')}
-  else if(dialog==='lost')modal('guide');else start(current);
+  if(dialog==='epilogue'){roll(film,true);return}
+  if(['guide','pause','brief','archive'].includes(dialog)){
+   const back=screen;
+   close();if(back==='lost')modal('lost');else if(back==='won')menu();
+  }else if(dialog==='lost')modal('guide');else start(current);
 }
 function pause(){
   if(screen==='play'&&!dialog)modal('pause');
-  else if(dialog==='pause'||dialog==='guide')secondary();
-  else if(dialog==='won'||dialog==='lost')menu();
+  else if(['pause','guide','brief','archive'].includes(dialog))secondary();
+  else if(dialog==='won'||dialog==='lost'||dialog==='epilogue')menu();
 }
 function selectCam(i){if(screen==='play'&&!dialog)g.switchTo(i)}
-function press(kind,key){
-  if(owner||screen!=='play'||dialog||g.monitor)return;
-  owner=key;g.lamp(kind);
-}
-function bindHold(id,kind){
-  const e=el(id);
-  e.addEventListener('pointerdown',evt=>{
-    if(evt.button!==0||owner)return;
-    evt.preventDefault();e.setPointerCapture(evt.pointerId);press(kind,evt.pointerId);
-  });
-  for(const type of ['pointerup','pointercancel','lostpointercapture'])e.addEventListener(type,evt=>{
-    if(owner===evt.pointerId)release();
-  });
-  e.addEventListener('contextmenu',evt=>evt.preventDefault());
-}
 function bind(){
-  el('start').onclick=()=>start();el('prev').onclick=()=>night(-1);el('nextNight').onclick=()=>night(1);
+  el('start').onclick=()=>begin();
+  el('record').onclick=el('smallLog').onclick=()=>modal('archive');
+  el('resumeKey').onclick=handoff;
+  el('tapeA').onclick=()=>roll('returned',true);el('tapeB').onclick=()=>roll('unsealed',true);
+  el('give').onclick=()=>roll('returned');el('openCase').onclick=()=>roll('unsealed');
+  el('later').onclick=menu;el('skip').onclick=endFilm;
+  el('prev').onclick=()=>night(-1);el('nextNight').onclick=()=>night(1);
+  el('ensemble').onclick=()=>{shortcut=true;start(challengeNight)};
   el('guide').onclick=()=>modal('guide');el('soundToggle').onclick=toggleSound;
   el('calm').onchange=()=>{prefs.calm=el('calm').checked;settings()};
   el('accept').onclick=accept;el('secondary').onclick=secondary;el('toMenu').onclick=menu;el('pauseBtn').onclick=pause;
@@ -122,13 +198,12 @@ function bind(){
   };
   cams.forEach((e,i)=>e.onclick=()=>selectCam(i));
 
-  const ready=()=>g&&screen==='play'&&!g.over&&!dialog;
-  const aim=v=>{if(ready()&&!g.monitor){g.look=v;g.tilt=0}};
-  const flip=()=>{if(ready()){release();g.flip()}};
+  const ready=()=>g&&screen==='play'&&!g.over&&!g.intruder&&!dialog;
+  const aim=v=>{if(ready()&&!g.monitor&&g.mode!=='breach'){g.look=v;g.tilt=0}};
+  const flip=()=>{if(ready())g.flip()};
   el('flip').onclick=flip;el('bell').onclick=()=>{if(ready())g.bell()};
   el('resetLook').onclick=()=>aim(0);
   for(let i=1;i<=2;i++){
-    bindHold('lamp'+i,i);
     el('turn'+i).onclick=()=>aim(i===1?-1:1);
     el('gate'+i).onclick=()=>{if(ready())g.gate(i)}
   }
@@ -139,10 +214,9 @@ function bind(){
    drag.setPointerCapture(e.pointerId);
    const hit=actor.pick(e.clientX,e.clientY);
    swipe={id:e.pointerId,x:e.clientX,y:e.clientY,look:g.look,tilt:g.tilt,hit};
-   if(hit?.action==='lamp')press(hit.side,e.pointerId)
   };
   drag.onpointermove=e=>{
-   if(!ready()||g.monitor||owner||g.mode==='breach')return;
+   if(!ready()||g.monitor||g.mode==='breach')return;
    if(swipe?.id===e.pointerId){
     const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
     if(Math.hypot(dx,dy)>5)swipe.hit=null;
@@ -157,12 +231,11 @@ function bind(){
   drag.onpointerup=e=>{
     if(swipe?.id!==e.pointerId)return;
     const h=swipe.hit;swipe=null;
-    if(e.pointerId===owner)release();
     if(!ready()||g.monitor)return;
     if(h?.action==='monitor')flip();
     if(h?.action==='gate')g.gate(h.side);
   };
-  drag.onlostpointercapture=e=>{if(e.pointerId===owner)release();swipe=null};
+  drag.onlostpointercapture=()=>{swipe=null};
   drag.ondblclick=()=>aim(0);
 
   window.addEventListener('keydown',e=>{
@@ -172,7 +245,7 @@ function bind(){
       if(k==='Escape'&&!e.repeat){e.preventDefault();pause()}
       if(k==='KeyM'&&!e.repeat){toggleSound()}
       if(k==='Tab'){
-        const controls=[...el('veil').querySelectorAll('input,button')].filter(x=>!x.hidden);
+        const controls=[...el('veil').querySelectorAll('input,button')].filter(x=>!x.disabled&&x.getClientRects().length);
         const a=controls.indexOf(document.activeElement);
         if(e.shiftKey&&a<=0){controls.at(-1).focus();e.preventDefault()}
         else if(!e.shiftKey&&a===controls.length-1){controls[0].focus();e.preventDefault()}
@@ -186,25 +259,30 @@ function bind(){
     if(k==='KeyF'){if(!el('fullscreen').hidden)el('fullscreen').click();return}
     if(screen==='title'){
       if(k==='ArrowLeft'||k==='ArrowRight')night(k==='ArrowLeft'?-1:1);
-      if(k==='Enter'&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();start()}
+      if(k==='Enter'&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();begin()}
+      return;
+    }
+    if(screen==='handoff'||screen==='film'){
+      if(k==='Escape'){e.preventDefault();if(screen==='film')endFilm();else menu()}
       return;
     }
     if(screen!=='play')return;
     if(k==='Escape'||k==='KeyP'){e.preventDefault();pause();return}
-    if(/^(Digit|Numpad)[1-7]$/.test(k))selectCam(Number(k.at(-1))-1);
+    if(/^(Digit|Numpad)[1-9]$/.test(k))selectCam(Number(k.at(-1))-1);
+    else if(k==='Digit0'||k==='Numpad0')selectCam(9);
+    else if(k==='Minus'||k==='NumpadSubtract')selectCam(10);
 
     if(k==='ArrowLeft'||k==='ArrowRight'){
      e.preventDefault();
-     if(g.monitor)selectCam((g.cam+(k==='ArrowLeft'?6:1))%7);
+     if(g.monitor)selectCam((g.cam+(k==='ArrowLeft'?rooms.length-1:1))%rooms.length);
      else aim(k==='ArrowLeft'?-1:1)
     }
     if(k==='KeyS'||k==='ArrowUp')aim(0);
     if(k==='Space')flip();
     if(k==='KeyR')g.bell();
-    if(k==='KeyA'||k==='KeyD')press(k==='KeyA'?1:2,k);
+    if(k==='KeyA'||k==='KeyD')aim(k==='KeyA'?-1:1);
     if(k==='KeyQ'||k==='KeyE')g.gate(k==='KeyQ'?1:2);
   });
-  window.addEventListener('keyup',e=>{if(owner===e.code)release()});
   const track=e=>{
     if(e.isPrimary){px=e.clientX;py=e.clientY}
   };
@@ -213,7 +291,7 @@ function bind(){
   window.addEventListener('pointerdown',track,{passive:true});
   document.documentElement.addEventListener('pointerleave',forget);
   window.addEventListener('blur',forget);
-  const interrupt=()=>{release();if(screen==='play'&&!dialog)modal('pause')};
+  const interrupt=()=>{if(screen==='play'&&!dialog)modal('pause')};
   window.addEventListener('blur',interrupt);
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){interrupt();fx.ctx?.suspend().catch(()=>{})}
@@ -226,15 +304,18 @@ function frame(ts){
   if(!dialog||screen==='title'){
     const dt=Math.min(actual,.25);
     now+=dt;
-    if(screen==='play'){g.update(dt);if(screen==='play')drawGame(g,prefs.calm)}
+    if(screen==='play'){g.update(dt);if(screen==='play')drawPanel()}
     if(screen==='scare'){
       drawScare(now-stamp,prefs.calm);
       if(now-stamp>=1.6){show('lost');modal('lost')}
     }
-    actor.budget(actual);actor.render({screen,run:g,time:now,rel:now-stamp,px,py,dt,calm:prefs.calm});
+    if(screen==='film')filmFrame(now-stamp);
+    const scene=screen==='handoff'||screen==='film';
+    if(scene)tableau.t+=dt;
+    actor.budget(actual);actor.render({screen,run:scene?tableau:g,time:now,rel:now-stamp,px,py,film,dt,calm:prefs.calm});
   }
   const playing=!dialog&&screen==='play';
-  const soundKey=playing?g.mode+g.monitor+(g.dist>9)+g.trip+(g.silence>0):'idle';
+  const soundKey=playing?g.mode+g.monitor+(g.dist>9)+g.trip+g.cableFault+g.strained+g.overheated+(g.silence>0)+g.out+g.visitors.egg.phase:'idle';
   if(soundKey!==prevAudio){prevAudio=soundKey;fx.setBed(playing,g)}
   requestAnimationFrame(frame);
 }
@@ -246,7 +327,7 @@ function fail(){
 async function boot(){
   const data=el('data'),pack=JSON.parse(data.textContent);data.remove();
   settings();arrange();
-  [actor]=await Promise.all([makeStatue(el('world'),pack.naiwa,fail),loadPlates(pack)]);
+  [actor]=await Promise.all([makeStatue(el('world'),pack.naiwa,fail,pack.enamel),loadPlates(pack)]);
   menu();bind();last=performance.now();frame(last);
 }
 boot().catch(e=>{console.error(e);fail()});

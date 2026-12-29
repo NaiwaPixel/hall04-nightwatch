@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>奶鼠 03 · 造型对照</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ddbb7a;--dim:#b8ae98;--line:#544831}
+body{margin:0;background:#141510;color:#ede3c9;font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(1168px,96vw,calc((100svh - 162px)*1.709));min-width:min(96vw,640px);margin:auto}
+header,footer,nav,.heading,figcaption{display:flex;align-items:center;gap:9px}
+header,footer,figcaption{justify-content:space-between}
+header{padding:18px 0 14px}
+.heading{gap:18px}
+h1{font:normal 29px/1.2 Georgia,"Songti SC",serif;letter-spacing:.11em;margin:0}
+small,figcaption span{font:12px monospace;letter-spacing:.13em;color:var(--gold)}
+button{background:#222219;color:#ddd2b7;border:1px solid var(--line);font:inherit;padding:7px 18px;border-radius:5px;cursor:pointer}
+button[aria-pressed=true],button:hover{background:var(--gold);color:#19160e}
+#row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+figure{margin:0;border:1px solid var(--line);border-radius:5px;overflow:hidden;min-width:0}
+figcaption{background:#21221b;padding:8px 15px;border-bottom:1px solid var(--line);font-size:14px;letter-spacing:.12em}
+.pane{width:100%;aspect-ratio:580/678;position:relative;overflow:hidden;background:radial-gradient(ellipse at 53% 86%,#403827,#262419 65%,#222117)}
+.sheet{position:absolute;max-width:none;width:264.8276%;top:0;left:0}
+#model{cursor:grab;touch-action:pan-y}
+#model:active{cursor:grabbing}
+#model::before,#model::after{position:absolute;content:"";pointer-events:none}
+#model::before{background:linear-gradient(#463b2a00,#433922 44%,#352e1e);bottom:0;height:13%;width:100%}
+#model::after{background:radial-gradient(ellipse,rgba(7,6,2,.93) 8%,#100f09a6 32%,transparent 66%);left:1%;bottom:1.6%;width:98%;height:10%}
+canvas,#ghost{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+#ghost{pointer-events:none;opacity:0;z-index:2}
+#row.wave .pane{aspect-ratio:498/345}
+#row.portrait .pane{aspect-ratio:539/345}
+#row:is(.wave,.portrait) #model::before,#row:is(.wave,.portrait) #model::after{display:none}
+footer{font-size:13px;color:var(--dim);padding:14px 1px;gap:14px;flex-wrap:wrap}
+label{display:flex;align-items:center;gap:9px}
+input{width:150px;accent-color:var(--gold)}
+#align,#gaze{padding:4px 10px}
+#msg{text-align:center;padding:35% 4% 0}
+@media(max-width:745px){
+ header{flex-direction:column;gap:14px}h1{font-size:22px}small{font-size:11px}
+ nav{gap:5px}button{font-size:14px;padding:7px clamp(6px,2.55vw,13px)}figcaption{font-size:12px;padding:6px;justify-content:center}
+ #row.portrait{grid-template-columns:1fr}
+ figcaption span{display:none}footer{justify-content:center}#row{gap:4px}input{width:120px}
+}
+</style></head><body>
+<main>
+<header><div class="heading"><h1>奶鼠</h1><small>HALL 04　 /　 03</small></div>
+<nav aria-label="设计图视角"><button id="front">正面</button><button id="portrait">神态</button><button id="side">侧面</button><button id="back">背面</button><button id="wave">举手</button></nav></header>
+<div id="row">
+ <figure><figcaption>设计原图<span>DESIGN</span></figcaption>
+ <div class="pane"><img alt="奶鼠原始设计稿" id="source" class="sheet" src="data:image/png;base64,/*ART*/"></div></figure>
+ <figure><figcaption>实时模型<span>NAISHU.GLB</span></figcaption>
+ <div class="pane" id="model"><div id="msg" role="status">正在载入模型…</div><div id="ghost"></div></div></figure>
+</div>
+<footer><span>拖动模型旋转，点击视角可重新对齐。</span><button id="gaze" aria-pressed="false" hidden>抬眼</button><label>叠加原图<input id="blend" type="range" min="0" max="100" value="0"><output id="amount">0%</output></label><button id="align">复位</button></footer>
+</main>
+<!--LICENSE-->
+<script>window.modelFile="/*MOUSE*/"</script>
+<script>/*CODE*/</script>
+</body></html>
