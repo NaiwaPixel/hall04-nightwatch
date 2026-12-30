@@ -1,8 +1,8 @@
-# 四号馆 · 闭馆之后
+# 四号馆
 
 **[在线试玩](https://naiwapixel.github.io/hall04-nightwatch/)**　·　[Windows 64 位](https://github.com/NaiwaPixel/hall04-nightwatch/releases/latest/download/Hall04-Windows-x64.zip)　·　[离线网页版](https://github.com/NaiwaPixel/hall04-nightwatch/releases/latest/download/Hall04-Web.zip)　·　[版本记录](https://github.com/NaiwaPixel/hall04-nightwatch/releases)
 
-[![四号馆闭馆之后，封面上的奶蛙随光标转头](art/cover.jpg)](https://naiwapixel.github.io/hall04-nightwatch/)
+[![四号馆，封面上的奶蛙随光标转头](art/cover.jpg)](https://naiwapixel.github.io/hall04-nightwatch/)
 
 闭馆前，最后一件展品还在中央展厅。值班室的窗外隔着一道防火卷帘。你只能调出监控，看看奶蛙还在不在原处。
 

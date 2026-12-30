@@ -7,11 +7,11 @@ using System.Threading.Tasks;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyTitle("四号馆 · 闭馆之后")]
+[assembly: AssemblyTitle("四号馆")]
 [assembly: AssemblyCompany("NaiwaPixel")]
-[assembly: AssemblyProduct("Hall 04 · After Hours")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyProduct("四号馆")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 
 internal static class Entry {
     [STAThread]
@@ -27,7 +27,7 @@ internal static class Entry {
         } catch (Exception e) {
             if (check) Console.Error.WriteLine(e.ToString());
             else MessageBox.Show("未能加载游戏组件。请先完整解压，或用浏览器打开 Game 文件夹中的 Hall04.html。",
-                                 "四号馆 · 闭馆之后", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                                 "四号馆", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 1;
         }
     }
@@ -46,7 +46,7 @@ internal sealed class GameWindow : Form {
     public GameWindow(bool selfTest) {
         check = selfTest;
         ExitCode = check ? 2 : 0;
-        Text = "四号馆 · 闭馆之后    |    NaiwaPixel";
+        Text = "四号馆";
         BackColor = Color.FromArgb(8,14,12);
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;

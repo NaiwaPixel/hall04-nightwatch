@@ -24,6 +24,9 @@ function install(){
  p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
  await p.addInitScript(install);await p.goto(url);
  await p.waitForFunction(()=>document.body.dataset.screen==='title',null,{polling:100,timeout:17000});
+ assert.equal(await p.title(),'四号馆');
+ assert.equal(await p.locator('#titlePage h1').innerText(),'四号馆');
+ assert.equal(await p.locator('#titlePage .sub').count(),0);
  const tick=n=>p.evaluate(n=>tick(n),n);
  const click=id=>p.evaluate(id=>document.getElementById(id).click(),id);
  const tap=k=>p.keyboard.press(k);

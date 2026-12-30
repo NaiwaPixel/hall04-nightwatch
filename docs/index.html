@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>四号馆 · 闭馆之后 — NaiwaPixel</title>
+<title>四号馆</title>
 <meta name="theme-color" content="#080c0b">
 <style>*{box-sizing:border-box}
 :root{
@@ -67,14 +67,11 @@ body[data-screen=title] #dust{opacity:.039}
 .entryAux .link{min-height:clamp(36px,4.7vh,46px)}
 #ensemble{color:#d6b781}
 .entry{display:flex;align-items:center;gap:1vw}
-.folio,.sub,.footInfo,.catalogue,#selectNight,.brand,.clock,#station,#battery,#score{display:flex;align-items:center}
+.folio,.footInfo,.catalogue,#selectNight,.brand,.clock,#station,#battery,#score{display:flex;align-items:center}
 .folio{color:var(--brass);font:normal clamp(11px,1vw,16px)/1.2 var(--mono),"Microsoft YaHei";letter-spacing:.2em;gap:1em}
 .folio i,#station i,#alert i{width:7px;height:7px;background:#ed6043;box-shadow:0 0 10px #f15b35a6;border-radius:50%;animation:blink 3s infinite}
-.folio b,.sub i{height:1px;background:currentColor;opacity:.5;width:2.3em}
+.folio b{height:1px;background:currentColor;opacity:.5;width:2.3em}
 h1{font:700 1em/1.29 var(--serif);margin:.08em 0 .15em -.045em;letter-spacing:.055em;color:#f2e6c9;filter:url(#wear);white-space:nowrap}
-.sub{font:normal .093em/1.4 var(--mono);letter-spacing:.3em;color:#c7b899;gap:1.35em;white-space:nowrap}
-.sub span{color:#dabc89;letter-spacing:.44em;font:500 1.85em/1.1 var(--serif)}
-.sub i{width:3.6em}
 #selectNight{width:clamp(240px,min(22vw,37vh),390px);margin-top:clamp(35px,8.9vh,125px);margin-bottom:12px;justify-content:space-between}
 #selectNight .icon{border-color:transparent;width:32px;height:37px;background:transparent;color:var(--brass);font-size:14px}
 #prev{margin-left:-.5em}
@@ -197,13 +194,13 @@ body[data-screen=lost] #plate{filter:brightness(.54) sepia(.75) saturate(.92)}
 }
 @media(max-width:1090px){
  #advice{width:33vw;font-size:13px}
- .sub{font-size:max(.093em,10px)}#station{gap:.52em}
+ #station{gap:.52em}
 }
 @media(pointer:coarse),(max-width:1010px){kbd{display:none}}
 @media(max-height:580px) and (orientation:landscape){
  :root{--padY:max(env(safe-area-inset-top),15px);--bottom:max(env(safe-area-inset-bottom),14px);--padX:max(env(safe-area-inset-left),22px)}
  .brand{font-size:12px}.brand>svg{width:32px;height:28px;margin-right:8px}.brand small{display:none}
- .titleBlock{font-size:16vh;top:53%;left:8%}.sub{font-size:8px}
+ .titleBlock{font-size:16vh;top:53%;left:8%}
  #selectNight{margin:4vh 0 4px;width:195px}#choice{font-size:12px}
  #start{width:195px;min-height:42px;font-size:15px}:is(#guide,#ensemble){font-size:13px;margin-left:12px}
  .footInfo,.catalogue{font-size:9px}.bars{height:10px}
@@ -224,7 +221,7 @@ body[data-screen=lost] #plate{filter:brightness(.54) sepia(.75) saturate(.92)}
  :root{--padY:max(21px,env(safe-area-inset-top));--padX:max(5vw,env(safe-area-inset-left));--bottom:max(env(safe-area-inset-bottom),20px)}
  .catalogue{display:none}.brand{font-size:13px}.brand small{font-size:9px}.brand>svg{width:34px}
  .titleBlock{left:8%;top:auto;transform:none;bottom:calc(var(--bottom) + 8.2vh);font-size:min(20vw,10vh)}
- .folio{font-size:10px}h1{line-height:1.25}.sub{font-size:clamp(8px,2vw,13px)}
+ .folio{font-size:10px}h1{line-height:1.25}
  #selectNight{margin-top:4.2vh;margin-bottom:6px;width:min(52vw,260px)}#choice{font-size:13px}
  #start{width:min(52vw,260px);font-size:16px;min-height:50px}:is(#guide,#ensemble){font-size:14px;gap:.43em;margin-left:2vw}
  .footInfo{left:8%;font-size:10px;letter-spacing:.08em}
@@ -594,7 +591,6 @@ body[data-print=yes] #dust{opacity:.082}
    <div class="titleBlock">
      <div class="folio"><i></i> 夜间值守 <b></b> №  04</div>
      <h1>四号馆</h1>
-     <div class="sub"><span>闭馆之后</span><i></i>AFTER HOURS</div>
      <div id="selectNight">
        <button id="prev" class="icon" aria-label="上一夜"><svg><use href="#back"/></svg></button>
        <div id="choice" aria-live="polite"><em id="nightName"></em><span id="nightTag"></span><em id="checked"></em></div>
@@ -607,7 +603,7 @@ body[data-print=yes] #dust{opacity:.082}
      </div></div>
    </div>
    <div class="footInfo"><span>含突发近景与音效</span><b></b><button id="record" aria-haspopup="dialog">交班记录　0 / 4</button></div>
-   <div class="catalogue"><div class="bars"></div>H04 &nbsp;·&nbsp; V 1.0.0</div>
+   <div class="catalogue"><div class="bars"></div>H04 &nbsp;·&nbsp; V 1.0.1</div>
  </section>
  <section id="live" hidden>
 
